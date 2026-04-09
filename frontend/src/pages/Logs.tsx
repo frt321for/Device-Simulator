@@ -69,10 +69,10 @@ export default function Logs() {
 
   const levelColor = (level: string) => {
     switch (level) {
-      case "error": return "text-red-400 bg-red-600/20";
-      case "warn": return "text-amber-400 bg-amber-600/20";
-      case "debug": return "text-slate-400 bg-slate-600/20";
-      default: return "text-blue-400 bg-blue-600/20";
+      case "error": return isDark ? "text-red-400 bg-red-600/20" : "text-red-600 bg-red-100";
+      case "warn": return isDark ? "text-amber-400 bg-amber-600/20" : "text-amber-600 bg-amber-100";
+      case "debug": return isDark ? "text-slate-400 bg-slate-600/20" : "text-gray-500 bg-gray-100";
+      default: return isDark ? "text-blue-400 bg-blue-600/20" : "text-blue-600 bg-blue-100";
     }
   };
 
@@ -99,7 +99,7 @@ export default function Logs() {
         <div className="flex gap-2">
           <button
             onClick={fetchLogs}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+            className={`p-2 ${isDark ? "text-slate-400 hover:text-white hover:bg-slate-800" : "text-gray-400 hover:text-gray-900 hover:bg-gray-100"} rounded-lg transition-colors`}
             title="刷新"
           >
             <RefreshCw className="w-4 h-4" />
@@ -107,7 +107,7 @@ export default function Logs() {
           <button
             onClick={() => setShowClearConfirm(true)}
             aria-label="清空日志"
-            className="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors"
+            className={`p-2 ${isDark ? "text-slate-400 hover:text-red-400 hover:bg-slate-800" : "text-gray-400 hover:text-red-500 hover:bg-gray-100"} rounded-lg transition-colors`}
             title="清空日志"
           >
             <Trash2 className="w-4 h-4" />
@@ -116,8 +116,12 @@ export default function Logs() {
             onClick={() => setAutoRefresh(!autoRefresh)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               autoRefresh
-                ? "bg-emerald-600/20 text-emerald-400 border border-emerald-600/30"
-                : "bg-slate-800 text-slate-400 border border-slate-700"
+                ? isDark
+                  ? "bg-emerald-600/20 text-emerald-400 border border-emerald-600/30"
+                  : "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                : isDark
+                  ? "bg-slate-800 text-slate-400 border border-slate-700"
+                  : "bg-gray-100 text-gray-500 border border-gray-200"
             }`}
           >
             自动刷新 {autoRefresh ? "开" : "关"}
@@ -128,13 +132,13 @@ export default function Logs() {
       {/* Filters */}
       <div className="flex gap-3 mb-4">
         <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? "text-slate-500" : "text-gray-400"}`} />
           <input
             type="text"
             placeholder="设备ID..."
             value={filterDevice}
             onChange={(e) => setFilterDevice(e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-10 pr-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 text-sm"
+            className={`w-full ${isDark ? "bg-slate-900 border-slate-800 text-white placeholder-slate-500" : "bg-white border-gray-200 text-gray-900 placeholder-gray-400"} border rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-cyan-500 text-sm`}
           />
         </div>
         <input
@@ -142,12 +146,12 @@ export default function Logs() {
           placeholder="事件类型..."
           value={filterEvent}
           onChange={(e) => setFilterEvent(e.target.value)}
-          className="bg-slate-900 border border-slate-800 rounded-lg px-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 text-sm w-48"
+          className={`${isDark ? "bg-slate-900 border-slate-800 text-white placeholder-slate-500" : "bg-white border-gray-200 text-gray-900 placeholder-gray-400"} border rounded-lg px-4 py-2 focus:outline-none focus:border-cyan-500 text-sm w-48`}
         />
         <select
           value={filterLevel}
           onChange={(e) => setFilterLevel(e.target.value)}
-          className="bg-slate-900 border border-slate-800 rounded-lg px-4 py-2 text-white text-sm focus:outline-none"
+          className={`${isDark ? "bg-slate-900 border-slate-800 text-white" : "bg-white border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 text-sm focus:outline-none`}
         >
           <option value="">全部级别</option>
           <option value="info">Info</option>
@@ -158,27 +162,27 @@ export default function Logs() {
       </div>
 
       {/* Log count */}
-      <div className="text-xs text-slate-500 mb-3">{logs.length} 条日志</div>
+      <div className={`text-xs mb-3 ${isDark ? "text-slate-500" : "text-gray-400"}`}>{logs.length} 条日志</div>
 
       {/* Log table */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden">
+      <div className={`${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} rounded-xl border overflow-hidden`}>
         <div className="max-h-[calc(100vh-320px)] overflow-auto">
           {logs.length === 0 ? (
-            <div className="p-12 text-center text-slate-500">暂无日志</div>
+            <div className={`p-12 text-center ${isDark ? "text-slate-500" : "text-gray-400"}`}>暂无日志</div>
           ) : (
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-slate-900">
-                <tr className="border-b border-slate-800">
-                  <th className="text-left p-3 text-slate-400 font-medium w-36">时间</th>
-                  <th className="text-left p-3 text-slate-400 font-medium w-20">级别</th>
-                  <th className="text-left p-3 text-slate-400 font-medium w-40">事件</th>
-                  <th className="text-left p-3 text-slate-400 font-medium w-28">设备</th>
-                  <th className="text-left p-3 text-slate-400 font-medium">消息</th>
+              <thead className={`sticky top-0 ${isDark ? "bg-slate-900" : "bg-white"}`}>
+                <tr className={isDark ? "border-b border-slate-800" : "border-b border-gray-200"}>
+                  <th className={`text-left p-3 font-medium w-36 ${isDark ? "text-slate-400" : "text-gray-500"}`}>时间</th>
+                  <th className={`text-left p-3 font-medium w-20 ${isDark ? "text-slate-400" : "text-gray-500"}`}>级别</th>
+                  <th className={`text-left p-3 font-medium w-40 ${isDark ? "text-slate-400" : "text-gray-500"}`}>事件</th>
+                  <th className={`text-left p-3 font-medium w-28 ${isDark ? "text-slate-400" : "text-gray-500"}`}>设备</th>
+                  <th className={`text-left p-3 font-medium ${isDark ? "text-slate-400" : "text-gray-500"}`}>消息</th>
                 </tr>
               </thead>
               <tbody>
                 {logs.map((log) => (
-                  <tr key={log.id} className="border-b border-slate-800/50 hover:bg-slate-800/30">
+                  <tr key={log.id} className={`${isDark ? "border-b border-slate-800/50 hover:bg-slate-800/30" : "border-b border-gray-100 hover:bg-gray-50"}`}>
                     <td className="p-3 font-mono text-xs text-slate-500">
                       {new Date(log.timestamp).toLocaleTimeString()}
                     </td>
@@ -190,10 +194,10 @@ export default function Logs() {
                     <td className="p-3">
                       <span className="font-mono text-xs text-cyan-400">{log.eventType}</span>
                     </td>
-                    <td className="p-3 text-slate-400 text-xs">
+                    <td className={`p-3 text-xs ${isDark ? "text-slate-400" : "text-gray-500"}`}>
                       {log.deviceId || "-"}
                     </td>
-                    <td className="p-3 text-slate-300 text-xs truncate max-w-md">
+                    <td className={`p-3 text-xs truncate max-w-md ${isDark ? "text-slate-300" : "text-gray-600"}`}>
                       {log.message}
                     </td>
                   </tr>

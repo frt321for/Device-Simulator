@@ -133,8 +133,12 @@ export default function Rules() {
             onClick={() => setFilterType(tab.value)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               filterType === tab.value
-                ? "bg-amber-600/20 text-amber-400 border border-amber-600/30"
-                : "bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700"
+                ? isDark
+                  ? "bg-amber-600/20 text-amber-400 border border-amber-600/30"
+                  : "bg-amber-50 text-amber-600 border border-amber-200"
+                : isDark
+                  ? "bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700"
+                  : "bg-white text-gray-500 border border-gray-200 hover:border-gray-300"
             }`}
           >
             {tab.label}
@@ -145,25 +149,25 @@ export default function Rules() {
       {/* Rule List */}
       <div className="space-y-3">
         {rules.length === 0 ? (
-          <div className="bg-slate-900 rounded-xl border border-slate-800 p-12 text-center">
-            <Zap className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-            <p className="text-slate-400">暂无规则</p>
+          <div className={`${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} rounded-xl border p-12 text-center`}>
+            <Zap className={`w-12 h-12 mx-auto mb-4 ${isDark ? "text-slate-600" : "text-gray-300"}`} />
+            <p className={isDark ? "text-slate-400" : "text-gray-500"}>暂无规则</p>
           </div>
         ) : (
           rules.map((rule) => (
             <div
               key={rule.id}
-              className={`bg-slate-900 rounded-xl border p-5 transition-colors ${
-                rule.enabled ? "border-slate-800 hover:border-slate-700" : "border-slate-800/50 opacity-50"
-              }`}
+              className={`${isDark ? "border-slate-800 hover:border-slate-700" : "border-gray-200 hover:border-gray-300"} rounded-xl border p-5 transition-colors ${
+                rule.enabled ? "" : "opacity-50"
+              } ${isDark ? "bg-slate-900" : "bg-white"}`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4 flex-1">
                   <div
                     className={`w-10 h-10 rounded-lg flex items-center justify-center ${
                       rule.ruleType === "control"
-                        ? "bg-blue-600/20"
-                        : "bg-orange-600/20"
+                        ? isDark ? "bg-blue-600/20" : "bg-blue-100"
+                        : isDark ? "bg-orange-600/20" : "bg-orange-100"
                     }`}
                   >
                     <Zap
@@ -174,7 +178,7 @@ export default function Rules() {
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-3">
-                      <h3 className="font-semibold text-white">{rule.name}</h3>
+                      <h3 className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>{rule.name}</h3>
                       <span
                         className={`px-2 py-0.5 rounded text-xs font-medium ${
                           rule.ruleType === "control"
@@ -185,14 +189,14 @@ export default function Rules() {
                         {rule.ruleType === "control" ? "控制" : "物理反应"}
                       </span>
                     </div>
-                    <p className="text-sm text-slate-400 mt-1">
+                    <p className={`text-sm mt-1 ${isDark ? "text-slate-400" : "text-gray-500"}`}>
                       <span className="font-mono text-cyan-400">{rule.sourceDeviceId}</span>
-                      <span className="mx-2 text-slate-600">→</span>
+                      <span className={`mx-2 ${isDark ? "text-slate-600" : "text-gray-300"}`}>→</span>
                       <span className="font-mono text-cyan-400">{rule.targetDeviceId}</span>
-                      <span className="mx-2 text-slate-600">|</span>
+                      <span className={`mx-2 ${isDark ? "text-slate-600" : "text-gray-300"}`}>|</span>
                       {rule.condition.field} {operators.find((o) => o.value === rule.condition.operator)?.label}{" "}
                       {String(rule.condition.value)}
-                      <span className="mx-2 text-slate-600">→</span>
+                      <span className={`mx-2 ${isDark ? "text-slate-600" : "text-gray-300"}`}>→</span>
                       {JSON.stringify(rule.action.command)}
                     </p>
                   </div>
@@ -213,20 +217,19 @@ export default function Rules() {
                       setEditing(rule);
                       setShowForm(true);
                     }}
-                    className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded"
+                    className={`p-1.5 ${isDark ? "text-slate-400 hover:text-white hover:bg-slate-800" : "text-gray-400 hover:text-gray-900 hover:bg-gray-100"} rounded`}
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setDeleteTarget(rule.id)}
-                    aria-label="删除规则"
-                    className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded"
+                    className={`p-1.5 ${isDark ? "text-slate-400 hover:text-red-400 hover:bg-slate-800" : "text-gray-400 hover:text-red-500 hover:bg-gray-100"} rounded`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
-              <div className="mt-2 text-xs text-slate-500">
+              <div className={`mt-2 text-xs ${isDark ? "text-slate-500" : "text-gray-400"}`}>
                 冷却时间: {rule.cooldownMs}ms
               </div>
             </div>
@@ -280,6 +283,8 @@ function RuleForm({
       enabled: true,
     }
   );
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const handleSubmit = () => {
     if (!form.name?.trim() || !form.sourceDeviceId || !form.targetDeviceId) return;
@@ -288,32 +293,36 @@ function RuleForm({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-lg max-h-[90vh] overflow-auto">
-        <div className="sticky top-0 bg-slate-900 border-b border-slate-800 p-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">{rule ? "编辑规则" : "新建规则"}</h2>
-          <button onClick={onClose} className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400">
+      <div className={`${isDark ? "bg-slate-900 border-slate-700" : "bg-white border-gray-200"} rounded-2xl border w-full max-w-lg max-h-[90vh] overflow-auto`}>
+        <div className={`sticky top-0 ${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} border-b p-5 flex items-center justify-between`}>
+          <h2 className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>{rule ? "编辑规则" : "新建规则"}</h2>
+          <button onClick={onClose} className={`p-1.5 ${isDark ? "hover:bg-slate-800 text-slate-400" : "hover:bg-gray-100 text-gray-400"} rounded-lg`}>
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">规则名称</label>
+            <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>规则名称</label>
             <input
               type="text"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-amber-500"
+              className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none focus:border-amber-500`}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">规则类型</label>
+            <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>规则类型</label>
             <div className="flex gap-2">
               <button
                 onClick={() => setForm({ ...form, ruleType: "control" })}
                 className={`flex-1 py-2 rounded-lg text-sm transition-colors ${
                   form.ruleType === "control"
-                    ? "bg-blue-600/20 text-blue-400 border border-blue-600/30"
-                    : "bg-slate-800 text-slate-400 border border-slate-700"
+                    ? isDark
+                      ? "bg-blue-600/20 text-blue-400 border border-blue-600/30"
+                      : "bg-blue-50 text-blue-600 border border-blue-200"
+                    : isDark
+                      ? "bg-slate-800 text-slate-400 border border-slate-700"
+                      : "bg-gray-50 text-gray-500 border border-gray-200"
                 }`}
               >
                 控制规则
@@ -322,8 +331,12 @@ function RuleForm({
                 onClick={() => setForm({ ...form, ruleType: "physical" })}
                 className={`flex-1 py-2 rounded-lg text-sm transition-colors ${
                   form.ruleType === "physical"
-                    ? "bg-orange-600/20 text-orange-400 border border-orange-600/30"
-                    : "bg-slate-800 text-slate-400 border border-slate-700"
+                    ? isDark
+                      ? "bg-orange-600/20 text-orange-400 border border-orange-600/30"
+                      : "bg-orange-50 text-orange-600 border border-orange-200"
+                    : isDark
+                      ? "bg-slate-800 text-slate-400 border border-slate-700"
+                      : "bg-gray-50 text-gray-500 border border-gray-200"
                 }`}
               >
                 物理反应
@@ -332,26 +345,26 @@ function RuleForm({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">源设备</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>源设备</label>
               <input
                 type="text"
                 value={form.sourceDeviceId}
                 onChange={(e) => setForm({ ...form, sourceDeviceId: e.target.value })}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white font-mono text-sm focus:outline-none focus:border-amber-500"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 font-mono text-sm focus:outline-none focus:border-amber-500`}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">目标设备</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>目标设备</label>
               <input
                 type="text"
                 value={form.targetDeviceId}
                 onChange={(e) => setForm({ ...form, targetDeviceId: e.target.value })}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white font-mono text-sm focus:outline-none focus:border-amber-500"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 font-mono text-sm focus:outline-none focus:border-amber-500`}
               />
             </div>
           </div>
-          <div className="bg-slate-800 rounded-lg p-4">
-            <p className="text-xs text-slate-500 mb-2">条件</p>
+          <div className={`${isDark ? "bg-slate-800" : "bg-gray-50"} rounded-lg p-4`}>
+            <p className={`text-xs mb-2 ${isDark ? "text-slate-500" : "text-gray-400"}`}>条件</p>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -360,7 +373,7 @@ function RuleForm({
                 onChange={(e) =>
                   setForm({ ...form, condition: { ...form.condition!, field: e.target.value } })
                 }
-                className="flex-1 bg-slate-700 border border-slate-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none"
+                className={`flex-1 ${isDark ? "bg-slate-700 border-slate-600 text-white" : "bg-white border-gray-200 text-gray-900"} border rounded px-3 py-1.5 text-sm focus:outline-none`}
               />
               <select
                 value={form.condition?.operator || "gte"}
@@ -370,7 +383,7 @@ function RuleForm({
                     condition: { ...form.condition!, operator: e.target.value },
                   })
                 }
-                className="bg-slate-700 border border-slate-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none"
+                className={`${isDark ? "bg-slate-700 border-slate-600 text-white" : "bg-white border-gray-200 text-gray-900"} border rounded px-3 py-1.5 text-sm focus:outline-none`}
               >
                 {operators.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -391,12 +404,12 @@ function RuleForm({
                     },
                   })
                 }
-                className="w-24 bg-slate-700 border border-slate-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none"
+                className={`w-24 ${isDark ? "bg-slate-700 border-slate-600 text-white" : "bg-white border-gray-200 text-gray-900"} border rounded px-3 py-1.5 text-sm focus:outline-none`}
               />
             </div>
           </div>
-          <div className="bg-slate-800 rounded-lg p-4">
-            <p className="text-xs text-slate-500 mb-2">动作 (JSON命令)</p>
+          <div className={`${isDark ? "bg-slate-800" : "bg-gray-50"} rounded-lg p-4`}>
+            <p className={`text-xs mb-2 ${isDark ? "text-slate-500" : "text-gray-400"}`}>动作 (JSON命令)</p>
             <textarea
               value={JSON.stringify(form.action?.command || {}, null, 2)}
               onChange={(e) => {
@@ -407,21 +420,21 @@ function RuleForm({
                   });
                 } catch {}
               }}
-              className="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm text-white font-mono focus:outline-none h-20 resize-none"
+              className={`w-full ${isDark ? "bg-slate-700 border-slate-600 text-white" : "bg-white border-gray-200 text-gray-900"} border rounded px-3 py-2 text-sm font-mono focus:outline-none h-20 resize-none`}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">冷却时间 (ms)</label>
+            <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>冷却时间 (ms)</label>
             <input
               type="number"
               value={form.cooldownMs}
               onChange={(e) => setForm({ ...form, cooldownMs: parseInt(e.target.value) || 0 })}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-amber-500"
+              className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none focus:border-amber-500`}
             />
           </div>
         </div>
-        <div className="sticky bottom-0 bg-slate-900 border-t border-slate-800 p-5 flex justify-end gap-3">
-          <button onClick={onClose} className="px-5 py-2 text-slate-400 hover:text-white">
+        <div className={`sticky bottom-0 ${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} border-t p-5 flex justify-end gap-3`}>
+          <button onClick={onClose} className={`px-5 py-2 ${isDark ? "text-slate-400 hover:text-white" : "text-gray-500 hover:text-gray-900"}`}>
             取消
           </button>
           <button

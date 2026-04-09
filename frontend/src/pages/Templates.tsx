@@ -116,16 +116,16 @@ export default function Templates() {
       {/* Template List */}
       <div className="grid gap-4">
         {templates.length === 0 ? (
-          <div className="bg-slate-900 rounded-xl border border-slate-800 p-12 text-center">
-            <Box className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-            <p className="text-slate-400">暂无模板</p>
-            <p className="text-slate-500 text-sm mt-1">点击"新建模板"开始创建</p>
+          <div className={`${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} rounded-xl border p-12 text-center`}>
+            <Box className={`w-12 h-12 mx-auto mb-4 ${isDark ? "text-slate-600" : "text-gray-300"}`} />
+            <p className={isDark ? "text-slate-400" : "text-gray-500"}>暂无模板</p>
+            <p className={`text-sm mt-1 ${isDark ? "text-slate-500" : "text-gray-400"}`}>点击"新建模板"开始创建</p>
           </div>
         ) : (
           templates.map((t) => (
             <div
               key={t.id}
-              className="bg-slate-900 rounded-xl border border-slate-800 p-5 hover:border-slate-700 transition-colors"
+              className={`${isDark ? "bg-slate-900 border-slate-800 hover:border-slate-700" : "bg-white border-gray-200 hover:border-gray-300"} rounded-xl border p-5 transition-colors`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -135,8 +135,8 @@ export default function Templates() {
                     </span>
                   </div>
                   <div>
-                    <h3 className="font-semibold text-white">{t.name}</h3>
-                    <p className="text-sm text-slate-400">
+                    <h3 className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>{t.name}</h3>
+                    <p className={`text-sm ${isDark ? "text-slate-400" : "text-gray-500"}`}>
                       {t.deviceType} · {t.propertySchema.length} 个属性
                     </p>
                   </div>
@@ -147,21 +147,19 @@ export default function Templates() {
                       setEditing(t);
                       setShowForm(true);
                     }}
-                    aria-label="编辑模板"
-                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+                    className={`p-2 ${isDark ? "text-slate-400 hover:text-white hover:bg-slate-800" : "text-gray-400 hover:text-gray-900 hover:bg-gray-100"} rounded-lg transition-colors`}
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setDeleteTarget(t.id)}
-                    aria-label="删除模板"
-                    className="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors"
+                    className={`p-2 ${isDark ? "text-slate-400 hover:text-red-400 hover:bg-slate-800" : "text-gray-400 hover:text-red-500 hover:bg-gray-100"} rounded-lg transition-colors`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
+              <div className={`mt-3 flex flex-wrap gap-4 text-xs ${isDark ? "text-slate-500" : "text-gray-400"}`}>
                 <span>上报: {t.reportIntervalMs}ms</span>
                 <span>心跳: {t.heartbeatIntervalMs}ms</span>
                 <span className="font-mono text-cyan-400/70">{t.topicBusiness}</span>
@@ -221,6 +219,8 @@ function TemplateForm({
     }
   );
   const [error, setError] = useState("");
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const handleSubmit = () => {
     if (!form.name?.trim()) return setError("模板名称不能为空");
@@ -251,12 +251,12 @@ function TemplateForm({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-2xl max-h-[90vh] overflow-auto">
-        <div className="sticky top-0 bg-slate-900 border-b border-slate-800 p-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">
+      <div className={`${isDark ? "bg-slate-900 border-slate-700" : "bg-white border-gray-200"} rounded-2xl border w-full max-w-2xl max-h-[90vh] overflow-auto`}>
+        <div className={`sticky top-0 ${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} border-b p-5 flex items-center justify-between`}>
+          <h2 className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>
             {template ? "编辑模板" : "新建模板"}
           </h2>
-          <button onClick={onClose} className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400">
+          <button onClick={onClose} className={`p-1.5 ${isDark ? "hover:bg-slate-800 text-slate-400" : "hover:bg-gray-100 text-gray-400"} rounded-lg`}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -270,72 +270,72 @@ function TemplateForm({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">模板名称</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>模板名称</label>
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none focus:border-purple-500`}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">设备类型</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>设备类型</label>
               <input
                 type="text"
                 value={form.deviceType}
                 onChange={(e) => setForm({ ...form, deviceType: e.target.value })}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none focus:border-purple-500`}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">业务 Topic</label>
+            <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>业务 Topic</label>
             <input
               type="text"
               value={form.topicBusiness}
               onChange={(e) => setForm({ ...form, topicBusiness: e.target.value })}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white font-mono text-sm focus:outline-none focus:border-purple-500"
+              className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 font-mono text-sm focus:outline-none focus:border-purple-500`}
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">控制 Topic</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>控制 Topic</label>
               <input
                 type="text"
                 value={form.topicControl}
                 onChange={(e) => setForm({ ...form, topicControl: e.target.value })}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white font-mono text-sm focus:outline-none focus:border-purple-500"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 font-mono text-sm focus:outline-none focus:border-purple-500`}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">心跳 Topic</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>心跳 Topic</label>
               <input
                 type="text"
                 value={form.topicHeartbeat}
                 onChange={(e) => setForm({ ...form, topicHeartbeat: e.target.value })}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white font-mono text-sm focus:outline-none focus:border-purple-500"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 font-mono text-sm focus:outline-none focus:border-purple-500`}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">上报间隔 (ms)</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>上报间隔 (ms)</label>
               <input
                 type="number"
                 value={form.reportIntervalMs}
                 onChange={(e) => setForm({ ...form, reportIntervalMs: parseInt(e.target.value) || 0 })}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none focus:border-purple-500`}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">心跳间隔 (ms)</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>心跳间隔 (ms)</label>
               <input
                 type="number"
                 value={form.heartbeatIntervalMs}
                 onChange={(e) => setForm({ ...form, heartbeatIntervalMs: parseInt(e.target.value) || 0 })}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none focus:border-purple-500`}
               />
             </div>
           </div>
@@ -343,7 +343,7 @@ function TemplateForm({
           {/* Properties */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="block text-sm font-medium text-slate-300">属性字段</label>
+              <label className={`block text-sm font-medium ${isDark ? "text-slate-300" : "text-gray-700"}`}>属性字段</label>
               <button
                 onClick={addProperty}
                 className="text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1"
@@ -353,18 +353,18 @@ function TemplateForm({
             </div>
             <div className="space-y-2">
               {(form.propertySchema || []).map((prop, idx) => (
-                <div key={idx} className="flex gap-2 items-center bg-slate-800 rounded-lg p-3">
+                <div key={idx} className={`flex gap-2 items-center ${isDark ? "bg-slate-800" : "bg-gray-50"} rounded-lg p-3`}>
                   <input
                     type="text"
                     placeholder="字段名"
                     value={prop.name}
                     onChange={(e) => updateProperty(idx, "name", e.target.value)}
-                    className="flex-1 bg-slate-700 border border-slate-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-purple-500"
+                    className={`flex-1 ${isDark ? "bg-slate-700 border-slate-600 text-white" : "bg-white border-gray-200 text-gray-900"} border rounded px-3 py-1.5 text-sm focus:outline-none focus:border-purple-500`}
                   />
                   <select
                     value={prop.type}
                     onChange={(e) => updateProperty(idx, "type", e.target.value)}
-                    className="bg-slate-700 border border-slate-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none"
+                    className={`${isDark ? "bg-slate-700 border-slate-600 text-white" : "bg-white border-gray-200 text-gray-900"} border rounded px-3 py-1.5 text-sm focus:outline-none`}
                   >
                     <option value="number">数字</option>
                     <option value="boolean">布尔</option>
@@ -372,23 +372,23 @@ function TemplateForm({
                   </select>
                   <button
                     onClick={() => removeProperty(idx)}
-                    className="p-1 text-slate-500 hover:text-red-400"
+                    className={`p-1 ${isDark ? "text-slate-500 hover:text-red-400" : "text-gray-400 hover:text-red-500"}`}
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
               ))}
               {(form.propertySchema || []).length === 0 && (
-                <p className="text-xs text-slate-500 text-center py-4">暂无属性字段</p>
+                <p className={`text-xs text-center py-4 ${isDark ? "text-slate-500" : "text-gray-400"}`}>暂无属性字段</p>
               )}
             </div>
           </div>
         </div>
 
-        <div className="sticky bottom-0 bg-slate-900 border-t border-slate-800 p-5 flex justify-end gap-3">
+        <div className={`sticky bottom-0 ${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} border-t p-5 flex justify-end gap-3`}>
           <button
             onClick={onClose}
-            className="px-5 py-2 text-slate-400 hover:text-white transition-colors"
+            className={`px-5 py-2 ${isDark ? "text-slate-400 hover:text-white" : "text-gray-500 hover:text-gray-900"} transition-colors`}
           >
             取消
           </button>

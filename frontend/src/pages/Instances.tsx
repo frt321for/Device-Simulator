@@ -129,7 +129,7 @@ export default function Instances() {
         <div className="flex gap-2">
           <button
             onClick={() => setShowBatch(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-sm transition-colors"
+            className={`flex items-center gap-2 px-4 py-2 ${isDark ? "bg-slate-800 hover:bg-slate-700" : "bg-gray-100 hover:bg-gray-200"} text-white rounded-lg text-sm transition-colors`}
           >
             <Copy className="w-4 h-4" />
             批量生成
@@ -147,13 +147,13 @@ export default function Instances() {
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4 mb-6">
         {[
-          { label: "总实例", value: stats.total, color: "text-white" },
+          { label: "总实例", value: stats.total, color: isDark ? "text-white" : "text-gray-900" },
           { label: "运行中", value: stats.running, color: "text-emerald-400" },
           { label: "在线", value: stats.online, color: "text-blue-400" },
           { label: "自动模式", value: stats.auto, color: "text-purple-400" },
         ].map((s) => (
-          <div key={s.label} className="bg-slate-900 rounded-xl border border-slate-800 p-4">
-            <p className="text-xs text-slate-500 uppercase tracking-wider">{s.label}</p>
+          <div key={s.label} className={`${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} rounded-xl border p-4`}>
+            <p className={`text-xs uppercase tracking-wider ${isDark ? "text-slate-500" : "text-gray-400"}`}>{s.label}</p>
             <p className={`text-2xl font-bold mt-1 ${s.color}`}>{s.value}</p>
           </div>
         ))}
@@ -162,19 +162,19 @@ export default function Instances() {
       {/* Filters */}
       <div className="flex gap-3 mb-4">
         <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? "text-slate-500" : "text-gray-400"}`} />
           <input
             type="text"
             placeholder="搜索设备ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-10 pr-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 text-sm"
+            className={`w-full ${isDark ? "bg-slate-900 border-slate-800 text-white placeholder-slate-500" : "bg-white border-gray-200 text-gray-900 placeholder-gray-400"} border rounded-lg pl-10 pr-4 py-2.5 focus:outline-none focus:border-emerald-500 text-sm`}
           />
         </div>
         <select
           value={filterMode}
           onChange={(e) => setFilterMode(e.target.value)}
-          className="bg-slate-900 border border-slate-800 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500"
+          className={`${isDark ? "bg-slate-900 border-slate-800 text-white" : "bg-white border-gray-200 text-gray-900"} border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500`}
         >
           <option value="all">全部模式</option>
           <option value="manual">手动模式</option>
@@ -183,22 +183,21 @@ export default function Instances() {
       </div>
 
       {/* Table */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden">
+      <div className={`${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} rounded-xl border overflow-hidden`}>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-800">
-              <th className="text-left p-4 text-slate-400 font-medium">设备ID</th>
-              <th className="text-left p-4 text-slate-400 font-medium">模板</th>
-              <th className="text-left p-4 text-slate-400 font-medium">状态</th>
-              <th className="text-left p-4 text-slate-400 font-medium">模式</th>
-              <th className="text-left p-4 text-slate-400 font-medium">启用</th>
-              <th className="text-right p-4 text-slate-400 font-medium">操作</th>
+            <tr className={isDark ? "border-b border-slate-800" : "border-b border-gray-200"}>
+              {["设备ID", "模板", "状态", "模式", "启用", "操作"].map((h) => (
+                <th key={h} className={`text-left p-4 ${isDark ? "text-slate-400" : "text-gray-500"} font-medium`}>
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="p-12 text-center text-slate-500">
+                <td colSpan={6} className={`p-12 text-center ${isDark ? "text-slate-500" : "text-gray-400"}`}>
                   暂无实例
                 </td>
               </tr>
@@ -206,21 +205,21 @@ export default function Instances() {
               filtered.map((inst) => {
                 const tpl = templates.find((t) => t.id === inst.templateId);
                 return (
-                  <tr key={inst.id} className="border-b border-slate-800/50 hover:bg-slate-800/30">
+                  <tr key={inst.id} className={`${isDark ? "border-b border-slate-800/50 hover:bg-slate-800/30" : "border-b border-gray-100 hover:bg-gray-50"}`}>
                     <td className="p-4">
-                      <span className="font-mono text-white">{inst.deviceId}</span>
+                      <span className={`font-mono ${isDark ? "text-white" : "text-gray-900"}`}>{inst.deviceId}</span>
                     </td>
-                    <td className="p-4 text-slate-400">{tpl?.name || "-"}</td>
+                    <td className={`p-4 ${isDark ? "text-slate-400" : "text-gray-500"}`}>{tpl?.name || "-"}</td>
                     <td className="p-4">
                       <div className="flex items-center gap-2">
                         <span
                           className={`w-2 h-2 rounded-full ${
-                            inst.currentStatus === "running" ? "bg-emerald-400" : "bg-slate-600"
+                            inst.currentStatus === "running" ? "bg-emerald-400" : isDark ? "bg-slate-600" : "bg-gray-300"
                           }`}
                         />
                         <span
                           className={
-                            inst.currentStatus === "running" ? "text-emerald-400" : "text-slate-500"
+                            inst.currentStatus === "running" ? "text-emerald-400" : isDark ? "text-slate-500" : "text-gray-400"
                           }
                         >
                           {inst.currentStatus === "running" ? "运行中" : "已停止"}
@@ -235,7 +234,9 @@ export default function Instances() {
                         className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                           inst.currentMode === "auto"
                             ? "bg-purple-600/20 text-purple-400 border border-purple-600/30"
-                            : "bg-slate-800 text-slate-400 border border-slate-700"
+                            : isDark
+                              ? "bg-slate-800 text-slate-400 border border-slate-700"
+                              : "bg-gray-100 text-gray-500 border border-gray-200"
                         }`}
                       >
                         {inst.currentMode === "auto" ? "自动" : "手动"}
@@ -249,7 +250,7 @@ export default function Instances() {
                           onChange={() => toggleEnabled(inst.id, !inst.enabled)}
                           className="sr-only peer"
                         />
-                        <div className="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-emerald-600 transition-colors" />
+                        <div className="w-9 h-5 bg-gray-600 rounded-full peer peer-checked:bg-emerald-600 transition-colors" />
                         <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4" />
                       </label>
                     </td>
@@ -258,7 +259,7 @@ export default function Instances() {
                         {inst.currentStatus === "running" ? (
                           <button
                             onClick={() => stopDevice(inst.deviceId)}
-                            className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded transition-colors"
+                            className={`p-1.5 ${isDark ? "text-slate-400 hover:text-red-400 hover:bg-slate-800" : "text-gray-400 hover:text-red-500 hover:bg-gray-100"} rounded transition-colors`}
                             title="停止"
                           >
                             <Square className="w-4 h-4" />
@@ -267,7 +268,7 @@ export default function Instances() {
                           <button
                             onClick={() => startDevice(inst.deviceId)}
                             disabled={!inst.enabled}
-                            className="p-1.5 text-slate-400 hover:text-emerald-400 hover:bg-slate-800 disabled:opacity-30 rounded transition-colors"
+                            className={`p-1.5 ${isDark ? "text-slate-400 hover:text-emerald-400 hover:bg-slate-800" : "text-gray-400 hover:text-emerald-500 hover:bg-gray-100"} disabled:opacity-30 rounded transition-colors`}
                             title="启动"
                           >
                             <Play className="w-4 h-4" />
@@ -275,8 +276,7 @@ export default function Instances() {
                         )}
                         <button
                           onClick={() => setDeleteTarget(inst.id)}
-                          aria-label="删除实例"
-                          className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded transition-colors"
+                          className={`p-1.5 ${isDark ? "text-slate-400 hover:text-red-400 hover:bg-slate-800" : "text-gray-400 hover:text-red-500 hover:bg-gray-100"} rounded transition-colors`}
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -340,6 +340,8 @@ function CreateModal({
   const [deviceId, setDeviceId] = useState("");
   const [templateId, setTemplateId] = useState(templates[0]?.id || 0);
   const [mode, setMode] = useState<"manual" | "auto">("manual");
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const handleSubmit = async () => {
     if (!deviceId.trim() || !templateId) return;
@@ -353,27 +355,27 @@ function CreateModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-md">
-        <div className="p-5 border-b border-slate-800">
-          <h2 className="text-lg font-semibold text-white">新建实例</h2>
+      <div className={`${isDark ? "bg-slate-900 border-slate-700" : "bg-white border-gray-200"} rounded-2xl border w-full max-w-md`}>
+        <div className={`p-5 ${isDark ? "border-slate-800" : "border-gray-200"} border-b`}>
+          <h2 className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>新建实例</h2>
         </div>
         <div className="p-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">设备ID</label>
+            <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>设备ID</label>
             <input
               type="text"
               value={deviceId}
               onChange={(e) => setDeviceId(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-emerald-500"
+              className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none focus:border-emerald-500`}
               placeholder="如: fan-001"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">模板</label>
+            <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>模板</label>
             <select
               value={templateId}
               onChange={(e) => setTemplateId(parseInt(e.target.value))}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
+              className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none`}
             >
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -383,14 +385,18 @@ function CreateModal({
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">运行模式</label>
+            <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>运行模式</label>
             <div className="flex gap-2">
               <button
                 onClick={() => setMode("manual")}
                 className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
                   mode === "manual"
-                    ? "bg-emerald-600/20 text-emerald-400 border border-emerald-600/30"
-                    : "bg-slate-800 text-slate-400 border border-slate-700"
+                    ? isDark
+                      ? "bg-emerald-600/20 text-emerald-400 border border-emerald-600/30"
+                      : "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                    : isDark
+                      ? "bg-slate-800 text-slate-400 border border-slate-700"
+                      : "bg-gray-50 text-gray-500 border border-gray-200"
                 }`}
               >
                 手动
@@ -399,8 +405,12 @@ function CreateModal({
                 onClick={() => setMode("auto")}
                 className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
                   mode === "auto"
-                    ? "bg-purple-600/20 text-purple-400 border border-purple-600/30"
-                    : "bg-slate-800 text-slate-400 border border-slate-700"
+                    ? isDark
+                      ? "bg-purple-600/20 text-purple-400 border border-purple-600/30"
+                      : "bg-purple-50 text-purple-600 border border-purple-200"
+                    : isDark
+                      ? "bg-slate-800 text-slate-400 border border-slate-700"
+                      : "bg-gray-50 text-gray-500 border border-gray-200"
                 }`}
               >
                 自动
@@ -408,8 +418,8 @@ function CreateModal({
             </div>
           </div>
         </div>
-        <div className="p-5 border-t border-slate-800 flex justify-end gap-3">
-          <button onClick={onClose} className="px-4 py-2 text-slate-400 hover:text-white">
+        <div className={`p-5 ${isDark ? "border-slate-800" : "border-gray-200"} border-t flex justify-end gap-3`}>
+          <button onClick={onClose} className={`px-4 py-2 ${isDark ? "text-slate-400 hover:text-white" : "text-gray-500 hover:text-gray-900"}`}>
             取消
           </button>
           <button
@@ -438,6 +448,8 @@ function BatchModal({
   const [count, setCount] = useState(10);
   const [startIndex, setStartIndex] = useState(1);
   const [padding, setPadding] = useState(3);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const handleSubmit = async () => {
     if (!prefix.trim() || !templateId || count < 1) return;
@@ -455,17 +467,17 @@ function BatchModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-md">
-        <div className="p-5 border-b border-slate-800">
-          <h2 className="text-lg font-semibold text-white">批量生成实例</h2>
+      <div className={`${isDark ? "bg-slate-900 border-slate-700" : "bg-white border-gray-200"} rounded-2xl border w-full max-w-md`}>
+        <div className={`p-5 ${isDark ? "border-slate-800" : "border-gray-200"} border-b`}>
+          <h2 className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>批量生成实例</h2>
         </div>
         <div className="p-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">模板</label>
+            <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>模板</label>
             <select
               value={templateId}
               onChange={(e) => setTemplateId(parseInt(e.target.value))}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
+              className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none`}
             >
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -475,62 +487,62 @@ function BatchModal({
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">前缀</label>
+            <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>前缀</label>
             <input
               type="text"
               value={prefix}
               onChange={(e) => setPrefix(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-emerald-500"
+              className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none focus:border-emerald-500`}
               placeholder="如: temp-"
             />
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">数量</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>数量</label>
               <input
                 type="number"
                 value={count}
                 onChange={(e) => setCount(parseInt(e.target.value) || 0)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none`}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">起始序号</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>起始序号</label>
               <input
                 type="number"
                 value={startIndex}
                 onChange={(e) => setStartIndex(parseInt(e.target.value) || 1)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none`}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">位数</label>
+              <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>位数</label>
               <input
                 type="number"
                 value={padding}
                 onChange={(e) => setPadding(parseInt(e.target.value) || 3)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
+                className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2 focus:outline-none`}
               />
             </div>
           </div>
           {prefix && (
-            <div className="bg-slate-800 rounded-lg p-3">
-              <p className="text-xs text-slate-500 mb-1">预览</p>
+            <div className={`${isDark ? "bg-slate-800" : "bg-gray-50"} rounded-lg p-3`}>
+              <p className={`text-xs mb-1 ${isDark ? "text-slate-500" : "text-gray-400"}`}>预览</p>
               <div className="flex flex-wrap gap-2">
                 {preview.map((id) => (
-                  <span key={id} className="text-xs font-mono text-cyan-400 bg-slate-700 px-2 py-1 rounded">
+                  <span key={id} className={`text-xs font-mono px-2 py-1 rounded ${isDark ? "text-cyan-400 bg-slate-700" : "text-cyan-600 bg-gray-200"}`}>
                     {id}
                   </span>
                 ))}
                 {count > 5 && (
-                  <span className="text-xs text-slate-500 self-center">+{count - 5} more</span>
+                  <span className={`text-xs self-center ${isDark ? "text-slate-500" : "text-gray-400"}`}>+{count - 5} more</span>
                 )}
               </div>
             </div>
           )}
         </div>
-        <div className="p-5 border-t border-slate-800 flex justify-end gap-3">
-          <button onClick={onClose} className="px-4 py-2 text-slate-400 hover:text-white">
+        <div className={`p-5 ${isDark ? "border-slate-800" : "border-gray-200"} border-t flex justify-end gap-3`}>
+          <button onClick={onClose} className={`px-4 py-2 ${isDark ? "text-slate-400 hover:text-white" : "text-gray-500 hover:text-gray-900"}`}>
             取消
           </button>
           <button
