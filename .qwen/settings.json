@@ -14,7 +14,8 @@
       "Bash(git add *)",
       "Bash(git init)",
       "Bash(git commit *)",
-      "Bash(dir *)"
+      "Bash(dir *)",
+      "Bash(pnpm exec *)"
     ]
   },
   "$version": 3

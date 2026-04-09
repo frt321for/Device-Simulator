@@ -10,12 +10,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "aedes": "^1.0.2",
     "better-sqlite3": "^11.7.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "mqtt": "^5.15.1",
     "pino": "^9.6.0",
     "pino-pretty": "^13.0.0",
+    "ws": "^8.20.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
