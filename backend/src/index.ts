@@ -32,7 +32,7 @@ async function main() {
   });
 
   // Create and start Express app
-  const app = createApp(config, dbManager, brokerManager);
+  const { app, tickManager, runtimeManager } = createApp(config, dbManager, brokerManager);
 
   app.listen(config.port, config.host, () => {
     logStructuredEvent("app_ready", {
@@ -49,11 +49,8 @@ async function main() {
   // Graceful shutdown
   process.on("SIGINT", async () => {
     logger.info("Shutting down...");
-    // Stop all running devices
-    try {
-      const { DeviceRuntimeManager } = await import("./runtime/device-manager.js");
-      // Runtime manager is in app scope, need to export it
-    } catch {}
+    tickManager.stop();
+    await runtimeManager.shutdown().catch(() => {});
     await brokerManager.close();
     dbManager.close();
     process.exit(0);

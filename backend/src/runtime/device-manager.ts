@@ -12,6 +12,7 @@ import {
   generateStringValue,
   StrategyConfig,
 } from "./strategy-engine.js";
+import { StateBlackboard, DeviceState } from "./blackboard.js";
 
 export interface DeviceRuntime {
   deviceId: string;
@@ -27,9 +28,11 @@ export interface DeviceRuntime {
 export class DeviceRuntimeManager {
   private config: Config;
   private devices: Map<string, DeviceRuntime> = new Map();
+  private blackboard?: StateBlackboard;
 
-  constructor(config: Config) {
+  constructor(config: Config, blackboard?: StateBlackboard) {
     this.config = config;
+    this.blackboard = blackboard;
   }
 
   async startDevice(template: DeviceTemplate, instance: DeviceInstance): Promise<DeviceRuntime> {
@@ -100,6 +103,19 @@ export class DeviceRuntimeManager {
 
     this.devices.set(deviceId, runtime);
 
+    // Sync to blackboard
+    if (this.blackboard) {
+      this.blackboard.updateDevice({
+        deviceId,
+        templateId: template.id!,
+        mode: instance.currentMode,
+        status: "running",
+        online: true,
+        properties: {},
+        lastUpdateAt: Date.now(),
+      });
+    }
+
     logStructuredEvent("device_started", {
       deviceId,
       templateId: template.id,
@@ -134,6 +150,11 @@ export class DeviceRuntimeManager {
     runtime.mqttClient.end(true);
 
     this.devices.delete(deviceId);
+
+    // Remove from blackboard
+    if (this.blackboard) {
+      this.blackboard.removeDevice(deviceId);
+    }
 
     logStructuredEvent("device_stopped", { deviceId });
   }
@@ -288,6 +309,27 @@ export class DeviceRuntimeManager {
       });
     }
     return updated;
+  }
+
+  updateDeviceMode(deviceId: string, mode: "manual" | "auto"): boolean {
+    const runtime = this.devices.get(deviceId);
+    if (!runtime) return false;
+
+    runtime.instance.currentMode = mode;
+
+    if (this.blackboard) {
+      const existing = this.blackboard.getDevice(deviceId);
+      if (existing) {
+        this.blackboard.updateDevice({
+          ...existing,
+          mode,
+          lastUpdateAt: Date.now(),
+        });
+      }
+    }
+
+    logStructuredEvent("device_mode_changed", { deviceId, mode });
+    return true;
   }
 
   async shutdown(): Promise<void> {

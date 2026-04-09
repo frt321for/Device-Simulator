@@ -7,10 +7,15 @@ import { DatabaseManager } from "./db/index.js";
 import { BrokerManager } from "./broker/index.js";
 import { createTemplateRouter, createInstanceRouter } from "./api/routes.js";
 import { DeviceRuntimeManager } from "./runtime/device-manager.js";
+import { StateBlackboard, TickManager } from "./runtime/blackboard.js";
 
 export function createApp(config: Config, dbManager: DatabaseManager, brokerManager: BrokerManager) {
   const app = express();
-  const runtimeManager = new DeviceRuntimeManager(config);
+
+  // State blackboard and tick scheduler
+  const blackboard = new StateBlackboard();
+  const tickManager = new TickManager(blackboard, 1000);
+  const runtimeManager = new DeviceRuntimeManager(config, blackboard);
 
   // Middleware
   app.use(cors());
@@ -72,8 +77,23 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
 
   app.get("/api/runtime/status", (_req, res) => {
     const devices = runtimeManager.getAllRunningDevices();
+    const scheduler = tickManager.getScheduler();
+    const bb = tickManager.getBlackboard();
+    const snapshot = bb.getLastSnapshot();
+
     res.json({
       runningCount: runtimeManager.getRunningCount(),
+      blackboard: {
+        deviceCount: bb.getDeviceCount(),
+        autoModeCount: bb.getAutoModeCount(),
+        version: bb.getVersion(),
+        lastTickAt: bb.getLastTickAt(),
+      },
+      scheduler: {
+        isRunning: scheduler.isRunning,
+        intervalMs: scheduler.intervalMs,
+        tickCount: scheduler.tickCount,
+      },
       devices: devices.map(d => ({
         deviceId: d.deviceId,
         templateId: d.template.id,
@@ -81,6 +101,27 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
         status: d.instance.currentStatus,
       })),
     });
+  });
+
+  // Switch device mode
+  app.put("/api/runtime/devices/:deviceId/mode", (req, res) => {
+    const { deviceId } = req.params;
+    const { mode } = req.body;
+
+    if (!mode || !["manual", "auto"].includes(mode)) {
+      return res.status(400).json({ error: "Mode must be 'manual' or 'auto'" });
+    }
+
+    const instanceRepo = new (require("./api/instances.js").InstanceRepository)(dbManager.getInstance());
+    const instance = instanceRepo.findByDeviceId(deviceId);
+    if (!instance) {
+      return res.status(404).json({ error: "Instance not found" });
+    }
+
+    instanceRepo.update(instance.id!, { currentMode: mode as "manual" | "auto" });
+    runtimeManager.updateDeviceMode(deviceId, mode as "manual" | "auto");
+
+    res.json({ message: "Mode updated", deviceId, mode });
   });
 
   // Update strategy for running device
@@ -169,5 +210,8 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
     res.status(500).json({ error: "Internal server error" });
   });
 
-  return app;
+  // Start tick scheduler
+  tickManager.start();
+
+  return { app, tickManager, runtimeManager };
 }
