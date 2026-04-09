@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Plus, Edit2, Trash2, Box, Save, X } from "lucide-react";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { useTheme } from "../context/ThemeContext";
 
 interface Property {
   name: string;
@@ -31,6 +32,8 @@ export default function Templates() {
   const [editing, setEditing] = useState<Template | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const fetchTemplates = async () => {
     try {
@@ -90,12 +93,12 @@ export default function Templates() {
     <div className="p-8 max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-purple-600/20 rounded-xl">
+          <div className={`p-3 ${isDark ? "bg-purple-600/20" : "bg-purple-100"} rounded-xl`}>
             <Box className="w-6 h-6 text-purple-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">模板管理</h1>
-            <p className="text-slate-400 text-sm mt-1">创建设备模板，定义属性与上报频率</p>
+            <h1 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}>模板管理</h1>
+            <p className={`text-sm mt-1 ${isDark ? "text-slate-400" : "text-gray-500"}`}>创建设备模板，定义属性与上报频率</p>
           </div>
         </div>
         <button

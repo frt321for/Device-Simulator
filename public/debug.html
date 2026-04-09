@@ -4,43 +4,693 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IoT Debug Console</title>
+  <script src="/mqtt.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
       background: #0f172a;
       color: #e2e8f0;
       min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+    
+    /* Header */
+    .header {
       display: flex;
       align-items: center;
-      justify-content: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #1e293b;
+      margin-bottom: 24px;
     }
-    .container {
-      text-align: center;
-      padding: 3rem;
-      background: #1e293b;
-      border-radius: 12px;
-      border: 1px solid #334155;
-      max-width: 500px;
+    .header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
-    h1 { font-size: 1.5rem; margin-bottom: 1rem; color: #94a3b8; }
-    p { color: #64748b; line-height: 1.6; }
-    .status {
-      display: inline-block;
-      padding: 0.25rem 0.75rem;
-      background: #334155;
+    .header .badge {
+      font-size: 11px;
+      padding: 2px 10px;
       border-radius: 9999px;
-      font-size: 0.875rem;
-      margin-top: 1rem;
-      color: #fbbf24;
+      font-weight: 600;
     }
+    .badge.disconnected { background: #450a0a; color: #fca5a5; }
+    .badge.connecting { background: #451a03; color: #fdba74; }
+    .badge.connected { background: #052e16; color: #86efac; }
+
+    /* Connection Panel */
+    .conn-panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .conn-panel h2 { font-size: 14px; font-weight: 600; color: #94a3b8; margin-bottom: 12px; }
+    .conn-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+    .conn-field { flex: 1; min-width: 180px; }
+    .conn-field label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    .conn-field input, .conn-field select {
+      width: 100%;
+      padding: 8px 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-family: monospace;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .conn-field input:focus, .conn-field select:focus { border-color: #f59e0b; }
+    .btn {
+      padding: 8px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn-primary { background: #f59e0b; color: #0f172a; }
+    .btn-primary:hover { background: #d97706; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-danger { background: #dc2626; color: white; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 4px 12px; font-size: 12px; }
+    .btn-ghost { background: transparent; color: #64748b; border: 1px solid #334155; }
+    .btn-ghost:hover { color: #e2e8f0; border-color: #475569; }
+
+    /* Main Layout */
+    .main-layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+    @media (max-width: 1024px) { .main-layout { grid-template-columns: 1fr; } }
+
+    /* Panels */
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .panel-header h2 { font-size: 14px; font-weight: 600; }
+    .panel-body { padding: 16px; }
+
+    /* Panels list */
+    .panels-section { margin-top: 20px; }
+    .panels-section h3 { font-size: 13px; color: #64748b; margin-bottom: 10px; font-weight: 500; }
+    .panel-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .panel-card-header {
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+    .panel-card-header:hover { background: #334155; }
+    .panel-card-header h4 { font-size: 13px; font-weight: 600; }
+    .panel-card-header .type-badge {
+      font-size: 10px;
+      padding: 1px 8px;
+      border-radius: 9999px;
+      font-weight: 600;
+    }
+    .type-badge.control { background: #1e3a5f; color: #60a5fa; }
+    .type-badge.telemetry { background: #1a3a2a; color: #4ade80; }
+    .panel-card-body { padding: 12px 14px; border-top: 1px solid #334155; display: none; }
+    .panel-card-body.open { display: block; }
+    .panel-card-body .field { margin-bottom: 8px; }
+    .panel-card-body .field label { display: block; font-size: 11px; color: #64748b; margin-bottom: 2px; }
+    .panel-card-body .field input, .panel-card-body .field select {
+      width: 100%;
+      padding: 6px 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-family: monospace;
+      outline: none;
+    }
+    .panel-card-body .field input:focus { border-color: #f59e0b; }
+    .panel-card-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+    /* Add Panel Form */
+    .add-panel-form {
+      background: #1e293b;
+      border: 1px dashed #475569;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .add-panel-form h4 { font-size: 13px; margin-bottom: 10px; }
+    .add-panel-form .field { margin-bottom: 8px; }
+    .add-panel-form .field label { display: block; font-size: 11px; color: #64748b; margin-bottom: 2px; }
+    .add-panel-form .field input, .add-panel-form .field select {
+      width: 100%;
+      padding: 6px 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-family: monospace;
+      outline: none;
+    }
+    .add-panel-form .field input:focus { border-color: #f59e0b; }
+    .add-panel-form .form-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+    /* Message Log */
+    .log-area {
+      height: 500px;
+      overflow-y: auto;
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 12px;
+    }
+    .log-entry {
+      padding: 6px 0;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      gap: 12px;
+    }
+    .log-entry:last-child { border-bottom: none; }
+    .log-time { color: #475569; white-space: nowrap; min-width: 80px; }
+    .log-topic { color: #f59e0b; white-space: nowrap; min-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+    .log-dir { white-space: nowrap; min-width: 20px; }
+    .log-dir.in { color: #22d3ee; }
+    .log-dir.out { color: #a78bfa; }
+    .log-msg { color: #94a3b8; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .log-msg.status { color: #64748b; font-style: italic; }
+
+    /* Switch / Toggle */
+    .switch-row { display: flex; align-items: center; justify-content: space-between; }
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      background: #334155;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .switch.on { background: #22c55e; }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .switch.on::after { transform: translateX(18px); }
+
+    /* Value display */
+    .value-display {
+      font-size: 24px;
+      font-weight: 700;
+      text-align: center;
+      padding: 12px 0;
+      color: #f59e0b;
+    }
+    .value-label { font-size: 11px; color: #64748b; text-align: center; }
+
+    /* Status messages */
+    .status-msg {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    .status-msg.error { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; }
+    .status-msg.info { background: #172554; color: #93c5fd; border: 1px solid #1e40af; }
+    .status-msg.success { background: #052e16; color: #86efac; border: 1px solid #166534; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>🔧 IoT Debug Console</h1>
-    <p>独立调试页面 — 直连 MQTT Broker WebSocket</p>
-    <div class="status">⏳ 功能开发中 — Stage 14</div>
+    <!-- Header -->
+    <div class="header">
+      <h1>🔧 IoT Debug Console</h1>
+      <span id="connBadge" class="badge disconnected">未连接</span>
+      <span id="wsUrlDisplay" style="font-size: 12px; color: #64748b; font-family: monospace;"></span>
+    </div>
+
+    <!-- Connection Panel -->
+    <div class="conn-panel">
+      <h2>Broker 连接</h2>
+      <div class="conn-row">
+        <div class="conn-field" style="flex: 2;">
+          <label>WebSocket URL</label>
+          <input type="text" id="wsUrl" placeholder="ws://127.0.0.1:8083/mqtt" value="ws://127.0.0.1:8083/mqtt">
+        </div>
+        <div class="conn-field">
+          <label>用户名</label>
+          <input type="text" id="wsUser" placeholder="(可选)">
+        </div>
+        <div class="conn-field">
+          <label>密码</label>
+          <input type="password" id="wsPass" placeholder="(可选)">
+        </div>
+        <button id="btnConnect" class="btn btn-primary" onclick="doConnect()">连接</button>
+        <button id="btnDisconnect" class="btn btn-danger" onclick="doDisconnect()" style="display:none;">断开</button>
+      </div>
+      <div id="connStatus" style="margin-top: 10px;"></div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="main-layout">
+      <!-- Left: Panels -->
+      <div>
+        <div class="panel">
+          <div class="panel-header">
+            <h2>设备面板</h2>
+            <button class="btn btn-ghost btn-sm" onclick="showAddForm()">+ 添加</button>
+          </div>
+          <div class="panel-body" id="panelsList">
+            <p style="font-size: 12px; color: #64748b; text-align: center; padding: 20px 0;">
+              添加设备面板以订阅 Topic 或发送控制命令
+            </p>
+          </div>
+        </div>
+
+        <!-- Add Panel Form -->
+        <div id="addPanelForm" class="add-panel-form" style="display: none;">
+          <h4>添加面板</h4>
+          <div class="field">
+            <label>面板名称</label>
+            <input type="text" id="addPanelName" placeholder="如: 风扇-001">
+          </div>
+          <div class="field">
+            <label>类型</label>
+            <select id="addPanelType">
+              <option value="control">控制型 (开关)</option>
+              <option value="telemetry">数值型 (遥测)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>订阅 Topic</label>
+            <input type="text" id="addPanelSubTopic" placeholder="device/fan-001/telemetry">
+          </div>
+          <div class="field" id="addPanelPubTopicField" style="display:none;">
+            <label>发布 Topic (控制型)</label>
+            <input type="text" id="addPanelPubTopic" placeholder="device/fan-001/command">
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary btn-sm" onclick="addPanel()">添加</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideAddForm()">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Message Log -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>消息日志</h2>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-ghost btn-sm" onclick="clearLog()">清空</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportLog()">导出</button>
+          </div>
+        </div>
+        <div class="log-area" id="logArea">
+          <div class="log-entry">
+            <span class="log-time">--:--:--</span>
+            <span class="log-topic"></span>
+            <span class="log-dir"></span>
+            <span class="log-msg status">等待连接 Broker...</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
+
+  <script>
+    // State
+    let client = null;
+    let panels = [];
+    let logEntries = [];
+    let panelIdCounter = 0;
+
+    // DOM refs
+    const wsUrlInput = document.getElementById('wsUrl');
+    const wsUserInput = document.getElementById('wsUser');
+    const wsPassInput = document.getElementById('wsPass');
+    const btnConnect = document.getElementById('btnConnect');
+    const btnDisconnect = document.getElementById('btnDisconnect');
+    const connBadge = document.getElementById('connBadge');
+    const wsUrlDisplay = document.getElementById('wsUrlDisplay');
+    const connStatus = document.getElementById('connStatus');
+    const logArea = document.getElementById('logArea');
+    const panelsList = document.getElementById('panelsList');
+    const addPanelForm = document.getElementById('addPanelForm');
+
+    // Panel type toggle
+    document.getElementById('addPanelType').addEventListener('change', function() {
+      document.getElementById('addPanelPubTopicField').style.display = this.value === 'control' ? 'block' : 'none';
+    });
+
+    function showAddForm() { addPanelForm.style.display = 'block'; }
+    function hideAddForm() { addPanelForm.style.display = 'none'; }
+
+    // Connect
+    function doConnect() {
+      const url = wsUrlInput.value.trim();
+      if (!url) { showStatus('请输入 WebSocket URL', 'error'); return; }
+
+      wsUrlDisplay.textContent = url;
+      connBadge.className = 'badge connecting';
+      connBadge.textContent = '连接中...';
+      btnConnect.disabled = true;
+      showStatus('正在连接 ' + url + ' ...', 'info');
+
+      const opts = {
+        clientId: 'debug-' + Date.now(),
+        connectTimeout: 5000,
+        reconnectPeriod: 0,
+      };
+
+      if (wsUserInput.value.trim()) opts.username = wsUserInput.value.trim();
+      if (wsPassInput.value.trim()) opts.password = wsPassInput.value.trim();
+
+      try {
+        client = mqtt.connect(url, opts);
+      } catch (e) {
+        showStatus('连接失败: ' + e.message, 'error');
+        connBadge.className = 'badge disconnected';
+        connBadge.textContent = '未连接';
+        btnConnect.disabled = false;
+        return;
+      }
+
+      client.on('connect', function() {
+        connBadge.className = 'badge connected';
+        connBadge.textContent = '已连接';
+        btnConnect.style.display = 'none';
+        btnDisconnect.style.display = '';
+        showStatus('成功连接到 Broker', 'success');
+        addLog(null, null, '已连接到 ' + url, 'status');
+
+        // Re-subscribe to all panels
+        panels.forEach(p => {
+          if (p.subTopic) {
+            client.subscribe(p.subTopic, function(err) {
+              if (!err) addLog(p.subTopic, null, '重新订阅成功', 'status');
+            });
+          }
+        });
+      });
+
+      client.on('message', function(topic, message) {
+        const msg = message.toString();
+        addLog(topic, null, msg, 'in');
+        
+        // Update panels
+        panels.forEach(p => {
+          if (p.subTopic && topic === p.subTopic) {
+            updatePanelValue(p.id, msg);
+          }
+        });
+      });
+
+      client.on('error', function(err) {
+        showStatus('连接错误: ' + err.message, 'error');
+        addLog(null, null, '错误: ' + err.message, 'status');
+      });
+
+      client.on('close', function() {
+        connBadge.className = 'badge disconnected';
+        connBadge.textContent = '已断开';
+        btnConnect.style.display = '';
+        btnDisconnect.style.display = 'none';
+        btnConnect.disabled = false;
+        addLog(null, null, '连接已断开', 'status');
+      });
+    }
+
+    function doDisconnect() {
+      if (client) {
+        client.end(true);
+        client = null;
+      }
+    }
+
+    function showStatus(msg, type) {
+      connStatus.innerHTML = '<div class="status-msg ' + type + '">' + msg + '</div>';
+      setTimeout(function() { connStatus.innerHTML = ''; }, 5000);
+    }
+
+    // Log
+    function addLog(topic, direction, message, type) {
+      const now = new Date();
+      const time = now.toTimeString().slice(0, 8);
+      const entry = { time: time, topic: topic || '', direction: direction || '', message: message, type: type };
+      logEntries.push(entry);
+
+      const dirClass = direction === 'in' ? 'in' : direction === 'out' ? 'out' : '';
+      const dirText = direction === 'in' ? '←' : direction === 'out' ? '→' : '';
+
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      div.innerHTML =
+        '<span class="log-time">' + time + '</span>' +
+        '<span class="log-topic" title="' + (topic || '') + '">' + (topic || '') + '</span>' +
+        '<span class="log-dir ' + dirClass + '">' + dirText + '</span>' +
+        '<span class="log-msg' + (type === 'status' ? ' status' : '') + '">' + escapeHtml(message) + '</span>';
+
+      logArea.appendChild(div);
+      logArea.scrollTop = logArea.scrollHeight;
+
+      // Keep max 500 entries in DOM
+      while (logArea.children.length > 500) {
+        logArea.removeChild(logArea.firstChild);
+      }
+    }
+
+    function clearLog() {
+      logEntries = [];
+      logArea.innerHTML = '';
+      addLog(null, null, '日志已清空', 'status');
+    }
+
+    function exportLog() {
+      const text = logEntries.map(e =>
+        '[' + e.time + '] ' + (e.topic ? e.topic + ' ' : '') + (e.direction ? e.direction + ' ' : '') + e.message
+      ).join('\n');
+      const blob = new Blob([text], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'debug-log-' + Date.now() + '.txt';
+      a.click();
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Panels
+    function addPanel() {
+      const name = document.getElementById('addPanelName').value.trim();
+      const type = document.getElementById('addPanelType').value;
+      const subTopic = document.getElementById('addPanelSubTopic').value.trim();
+      const pubTopic = document.getElementById('addPanelPubTopic').value.trim();
+
+      if (!name) { alert('请输入面板名称'); return; }
+      if (!subTopic) { alert('请输入订阅 Topic'); return; }
+
+      const id = ++panelIdCounter;
+      const panel = { id: id, name: name, type: type, subTopic: subTopic, pubTopic: pubTopic, currentValue: null };
+      panels.push(panel);
+
+      // Subscribe
+      if (client) {
+        client.subscribe(subTopic, function(err) {
+          if (!err) addLog(subTopic, null, '订阅成功', 'status');
+          else addLog(subTopic, null, '订阅失败: ' + err.message, 'status');
+        });
+      }
+
+      renderPanels();
+      hideAddForm();
+
+      // Reset form
+      document.getElementById('addPanelName').value = '';
+      document.getElementById('addPanelSubTopic').value = '';
+      document.getElementById('addPanelPubTopic').value = '';
+    }
+
+    function removePanel(id) {
+      panels = panels.filter(p => p.id !== id);
+      renderPanels();
+    }
+
+    function togglePanelBody(id) {
+      const body = document.getElementById('panelBody_' + id);
+      if (body) body.classList.toggle('open');
+    }
+
+    function publishCommand(id) {
+      const panel = panels.find(p => p.id === id);
+      if (!panel || !panel.pubTopic) return;
+
+      const cmd = {};
+      // Find the toggle input
+      const toggleInput = document.getElementById('toggle_' + id);
+      if (toggleInput) {
+        // Use the field name from the panel
+        const fieldName = document.getElementById('fieldName_' + id);
+        if (fieldName) {
+          cmd[fieldName.value || 'power'] = toggleInput.checked;
+        } else {
+          cmd['power'] = toggleInput.checked;
+        }
+      }
+
+      const msg = JSON.stringify(cmd);
+      if (client) {
+        client.publish(panel.pubTopic, msg, { qos: 1 }, function(err) {
+          if (!err) {
+            addLog(panel.pubTopic, 'out', msg, 'out');
+          } else {
+            addLog(panel.pubTopic, 'out', '发布失败: ' + err.message, 'status');
+          }
+        });
+      } else {
+        addLog(panel.pubTopic, 'out', msg, 'out');
+      }
+    }
+
+    function updatePanelValue(id, msg) {
+      const panel = panels.find(p => p.id === id);
+      if (!panel) return;
+
+      panel.currentValue = msg;
+      const valueEl = document.getElementById('value_' + id);
+      if (valueEl) {
+        try {
+          const data = JSON.parse(msg);
+          if (panel.type === 'control') {
+            // Try to find boolean value
+            for (const key in data) {
+              if (typeof data[key] === 'boolean') {
+                const toggleInput = document.getElementById('toggle_' + id);
+                if (toggleInput) toggleInput.checked = data[key];
+                break;
+              }
+            }
+            valueEl.textContent = msg;
+          } else {
+            // Telemetry: find first number
+            for (const key in data) {
+              if (typeof data[key] === 'number') {
+                valueEl.textContent = data[key];
+                const labelEl = document.getElementById('valueLabel_' + id);
+                if (labelEl) labelEl.textContent = key;
+                break;
+              }
+            }
+          }
+        } catch(e) {
+          valueEl.textContent = msg;
+        }
+      }
+    }
+
+    function renderPanels() {
+      if (panels.length === 0) {
+        panelsList.innerHTML = '<p style="font-size: 12px; color: #64748b; text-align: center; padding: 20px 0;">添加设备面板以订阅 Topic 或发送控制命令</p>';
+        return;
+      }
+
+      panelsList.innerHTML = panels.map(p => {
+        if (p.type === 'control') {
+          return '<div class="panel-card">' +
+            '<div class="panel-card-header" onclick="togglePanelBody(' + p.id + ')">' +
+              '<h4>' + escapeHtml(p.name) + '</h4>' +
+              '<span class="type-badge control">控制</span>' +
+            '</div>' +
+            '<div class="panel-card-body" id="panelBody_' + p.id + '">' +
+              '<div class="field">' +
+                '<label>订阅 Topic</label>' +
+                '<input type="text" value="' + escapeHtml(p.subTopic) + '" readonly>' +
+              '</div>' +
+              '<div class="field">' +
+                '<label>发布 Topic</label>' +
+                '<input type="text" value="' + escapeHtml(p.pubTopic) + '" readonly>' +
+              '</div>' +
+              '<div class="field">' +
+                '<label>命令字段名</label>' +
+                '<input type="text" id="fieldName_' + p.id + '" value="power" placeholder="字段名">' +
+              '</div>' +
+              '<div class="switch-row" style="margin: 12px 0;">' +
+                '<span style="font-size: 13px;">开关状态</span>' +
+                '<div class="switch" id="switch_' + p.id + '" onclick="toggleSwitch(' + p.id + ')">' +
+                  '<input type="checkbox" id="toggle_' + p.id + '" style="display:none;">' +
+                '</div>' +
+              '</div>' +
+              '<div class="panel-card-actions">' +
+                '<button class="btn btn-primary btn-sm" onclick="publishCommand(' + p.id + ')">发送命令</button>' +
+                '<button class="btn btn-ghost btn-sm" onclick="removePanel(' + p.id + ')">删除</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        } else {
+          return '<div class="panel-card">' +
+            '<div class="panel-card-header" onclick="togglePanelBody(' + p.id + ')">' +
+              '<h4>' + escapeHtml(p.name) + '</h4>' +
+              '<span class="type-badge telemetry">遥测</span>' +
+            '</div>' +
+            '<div class="panel-card-body" id="panelBody_' + p.id + '">' +
+              '<div class="field">' +
+                '<label>订阅 Topic</label>' +
+                '<input type="text" value="' + escapeHtml(p.subTopic) + '" readonly>' +
+              '</div>' +
+              '<div class="value-display" id="value_' + p.id + '">-</div>' +
+              '<div class="value-label" id="valueLabel_' + p.id + '">等待数据...</div>' +
+              '<div style="margin-top: 10px; text-align: right;">' +
+                '<button class="btn btn-ghost btn-sm" onclick="removePanel(' + p.id + ')">删除</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }
+      }).join('');
+    }
+
+    function toggleSwitch(id) {
+      const switchEl = document.getElementById('switch_' + id);
+      const inputEl = document.getElementById('toggle_' + id);
+      if (switchEl && inputEl) {
+        inputEl.checked = !inputEl.checked;
+        switchEl.classList.toggle('on', inputEl.checked);
+      }
+    }
+  </script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { FileText, RefreshCw, Trash2, Search } from "lucide-react";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { useTheme } from "../context/ThemeContext";
 
 interface LogEntry {
   id: number;
@@ -22,6 +23,8 @@ export default function Logs() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const fetchLogs = async () => {
     try {
@@ -85,12 +88,12 @@ export default function Logs() {
     <div className="p-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-cyan-600/20 rounded-xl">
+          <div className={`p-3 ${isDark ? "bg-cyan-600/20" : "bg-cyan-100"} rounded-xl`}>
             <FileText className="w-6 h-6 text-cyan-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">日志监控</h1>
-            <p className="text-slate-400 text-sm mt-1">查看系统运行日志，支持筛选</p>
+            <h1 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}>日志监控</h1>
+            <p className={`text-sm mt-1 ${isDark ? "text-slate-400" : "text-gray-500"}`}>查看系统运行日志，支持筛选</p>
           </div>
         </div>
         <div className="flex gap-2">

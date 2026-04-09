@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Plus, Play, Square, Cpu, Search, Copy } from "lucide-react";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { useTheme } from "../context/ThemeContext";
 
 interface Instance {
   id: number;
@@ -30,6 +31,8 @@ export default function Instances() {
   const [search, setSearch] = useState("");
   const [filterMode, setFilterMode] = useState<string>("all");
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const fetchData = async () => {
     try {
@@ -115,12 +118,12 @@ export default function Instances() {
     <div className="p-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-emerald-600/20 rounded-xl">
+          <div className={`p-3 ${isDark ? "bg-emerald-600/20" : "bg-emerald-100"} rounded-xl`}>
             <Cpu className="w-6 h-6 text-emerald-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">实例管理</h1>
-            <p className="text-slate-400 text-sm mt-1">管理设备实例，批量生成，控制运行</p>
+            <h1 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}>实例管理</h1>
+            <p className={`text-sm mt-1 ${isDark ? "text-slate-400" : "text-gray-500"}`}>管理设备实例，批量生成，控制运行</p>
           </div>
         </div>
         <div className="flex gap-2">

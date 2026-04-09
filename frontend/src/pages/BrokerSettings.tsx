@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Settings, Check, X, RefreshCw } from "lucide-react";
+import { useTheme } from "../context/ThemeContext";
 
 interface BrokerInfo {
   mode: "external" | "internal";
@@ -29,6 +30,8 @@ export default function BrokerSettings() {
     username: "",
     password: "",
   });
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const fetchBrokerInfo = async () => {
     try {
@@ -79,82 +82,90 @@ export default function BrokerSettings() {
   return (
     <div className="p-8 max-w-4xl mx-auto">
       <div className="flex items-center gap-3 mb-8">
-        <div className="p-3 bg-blue-600/20 rounded-xl">
+        <div className={`p-3 ${isDark ? "bg-blue-600/20" : "bg-blue-100"} rounded-xl`}>
           <Settings className="w-6 h-6 text-blue-400" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-white">Broker 设置</h1>
-          <p className="text-slate-400 text-sm mt-1">配置 MQTT Broker 连接</p>
+          <h1 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}>Broker 设置</h1>
+          <p className={`text-sm mt-1 ${isDark ? "text-slate-400" : "text-gray-500"}`}>配置 MQTT Broker 连接</p>
         </div>
       </div>
 
       {/* Current Status Card */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 p-6 mb-6">
-        <h2 className="text-lg font-semibold text-white mb-4">当前状态</h2>
+      <div className={`${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} rounded-xl border p-6 mb-6`}>
+        <h2 className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"} mb-4`}>当前状态</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-slate-800/50 rounded-lg p-4">
-            <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">模式</p>
-            <p className="text-lg font-semibold text-white capitalize">{brokerInfo?.mode}</p>
+          <div className={`${isDark ? "bg-slate-800/50" : "bg-gray-50"} rounded-lg p-4`}>
+            <p className={`text-xs uppercase tracking-wider mb-1 ${isDark ? "text-slate-500" : "text-gray-400"}`}>模式</p>
+            <p className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"} capitalize`}>{brokerInfo?.mode}</p>
           </div>
-          <div className="bg-slate-800/50 rounded-lg p-4">
-            <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">状态</p>
+          <div className={`${isDark ? "bg-slate-800/50" : "bg-gray-50"} rounded-lg p-4`}>
+            <p className={`text-xs uppercase tracking-wider mb-1 ${isDark ? "text-slate-500" : "text-gray-400"}`}>状态</p>
             <div className="flex items-center gap-2">
               <span
                 className={`w-2.5 h-2.5 rounded-full ${
                   brokerInfo?.connected ? "bg-emerald-400" : "bg-red-400"
                 }`}
               />
-              <span className="text-lg font-semibold text-white">
+              <span className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>
                 {brokerInfo?.connected ? "已连接" : "未连接"}
               </span>
             </div>
           </div>
-          <div className="bg-slate-800/50 rounded-lg p-4">
-            <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">TCP 端口</p>
-            <p className="text-lg font-semibold text-white">{brokerInfo?.tcpPort}</p>
+          <div className={`${isDark ? "bg-slate-800/50" : "bg-gray-50"} rounded-lg p-4`}>
+            <p className={`text-xs uppercase tracking-wider mb-1 ${isDark ? "text-slate-500" : "text-gray-400"}`}>TCP 端口</p>
+            <p className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>{brokerInfo?.tcpPort}</p>
           </div>
-          <div className="bg-slate-800/50 rounded-lg p-4">
-            <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">WS 端口</p>
-            <p className="text-lg font-semibold text-white">{brokerInfo?.wsPort}</p>
+          <div className={`${isDark ? "bg-slate-800/50" : "bg-gray-50"} rounded-lg p-4`}>
+            <p className={`text-xs uppercase tracking-wider mb-1 ${isDark ? "text-slate-500" : "text-gray-400"}`}>WS 端口</p>
+            <p className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>{brokerInfo?.wsPort}</p>
           </div>
         </div>
         {brokerInfo?.wsUrl && (
-          <div className="mt-4 p-3 bg-slate-800/50 rounded-lg">
-            <p className="text-xs text-slate-500 mb-1">WebSocket URL</p>
+          <div className={`mt-4 p-3 ${isDark ? "bg-slate-800/50" : "bg-gray-50"} rounded-lg`}>
+            <p className={`text-xs mb-1 ${isDark ? "text-slate-500" : "text-gray-400"}`}>WebSocket URL</p>
             <p className="text-sm font-mono text-cyan-400">{brokerInfo.wsUrl}</p>
           </div>
         )}
       </div>
 
       {/* Configuration Form */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 p-6 mb-6">
-        <h2 className="text-lg font-semibold text-white mb-4">连接配置</h2>
+      <div className={`${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} rounded-xl border p-6 mb-6`}>
+        <h2 className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"} mb-4`}>连接配置</h2>
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Broker 模式</label>
+            <label className={`block text-sm font-medium mb-2 ${isDark ? "text-slate-300" : "text-gray-700"}`}>Broker 模式</label>
             <div className="flex gap-4">
               <button
                 onClick={() => setFormData({ ...formData, mode: "external" })}
                 className={`flex-1 p-3 rounded-lg border transition-all ${
                   formData.mode === "external"
-                    ? "bg-blue-600/20 border-blue-600/50 text-blue-400"
-                    : "bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-600"
+                    ? isDark
+                      ? "bg-blue-600/20 border-blue-600/50 text-blue-400"
+                      : "bg-blue-50 border-blue-300 text-blue-600"
+                    : isDark
+                      ? "bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-600"
+                      : "bg-gray-50 border-gray-200 text-gray-500 hover:border-gray-300"
                 }`}
               >
                 <p className="font-medium">外部 Broker</p>
-                <p className="text-xs mt-1 opacity-70">连接到外部 MQTT 服务器</p>
+                <p className={`text-xs mt-1 ${isDark ? "opacity-70" : "opacity-60"}`}>连接到外部 MQTT 服务器</p>
               </button>
               <button
                 onClick={() => setFormData({ ...formData, mode: "internal" })}
                 className={`flex-1 p-3 rounded-lg border transition-all ${
                   formData.mode === "internal"
-                    ? "bg-blue-600/20 border-blue-600/50 text-blue-400"
-                    : "bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-600"
+                    ? isDark
+                      ? "bg-blue-600/20 border-blue-600/50 text-blue-400"
+                      : "bg-blue-50 border-blue-300 text-blue-600"
+                    : isDark
+                      ? "bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-600"
+                      : "bg-gray-50 border-gray-200 text-gray-500 hover:border-gray-300"
                 }`}
               >
                 <p className="font-medium">内置 Broker</p>
-                <p className="text-xs mt-1 opacity-70">使用内置 Aedes Broker</p>
+                <p className={`text-xs mt-1 ${isDark ? "opacity-70" : "opacity-60"}`}>使用内置 Aedes Broker</p>
               </button>
             </div>
           </div>
@@ -163,52 +174,52 @@ export default function BrokerSettings() {
             <>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1">主机地址</label>
+                  <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>主机地址</label>
                   <input
                     type="text"
                     value={formData.host}
                     onChange={(e) => setFormData({ ...formData, host: e.target.value })}
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
+                    className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2.5 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors`}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1">TCP 端口</label>
+                  <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>TCP 端口</label>
                   <input
                     type="number"
                     value={formData.tcpPort}
                     onChange={(e) =>
                       setFormData({ ...formData, tcpPort: parseInt(e.target.value) || 0 })
                     }
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
+                    className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2.5 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors`}
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1">WebSocket URL</label>
+                <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>WebSocket URL</label>
                 <input
                   type="text"
                   value={formData.wsUrl}
                   onChange={(e) => setFormData({ ...formData, wsUrl: e.target.value })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors font-mono text-sm"
+                  className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2.5 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors font-mono text-sm`}
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1">用户名 (可选)</label>
+                  <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>用户名 (可选)</label>
                   <input
                     type="text"
                     value={formData.username}
                     onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
+                    className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2.5 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors`}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1">密码 (可选)</label>
+                  <label className={`block text-sm font-medium mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`}>密码 (可选)</label>
                   <input
                     type="password"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
+                    className={`w-full ${isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-gray-50 border-gray-200 text-gray-900"} border rounded-lg px-4 py-2.5 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors`}
                   />
                 </div>
               </div>
@@ -235,8 +246,12 @@ export default function BrokerSettings() {
           <div
             className={`mt-4 p-3 rounded-lg flex items-center gap-2 ${
               brokerInfo.connectionTest.success
-                ? "bg-emerald-600/20 border border-emerald-600/30 text-emerald-400"
-                : "bg-red-600/20 border border-red-600/30 text-red-400"
+                ? isDark
+                  ? "bg-emerald-600/20 border border-emerald-600/30 text-emerald-400"
+                  : "bg-emerald-50 border border-emerald-200 text-emerald-700"
+                : isDark
+                  ? "bg-red-600/20 border border-red-600/30 text-red-400"
+                  : "bg-red-50 border border-red-200 text-red-700"
             }`}
           >
             {brokerInfo.connectionTest.success ? (
@@ -250,27 +265,22 @@ export default function BrokerSettings() {
       </div>
 
       {/* Connection Info */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
-        <h2 className="text-lg font-semibold text-white mb-4">连接信息</h2>
-        <div className="space-y-3 text-sm">
-          <div className="flex justify-between py-2 border-b border-slate-800">
-            <span className="text-slate-400">Broker 模式</span>
-            <span className="text-white capitalize">{brokerInfo?.mode}</span>
-          </div>
-          <div className="flex justify-between py-2 border-b border-slate-800">
-            <span className="text-slate-400">主机</span>
-            <span className="text-white font-mono">{brokerInfo?.host}</span>
-          </div>
-          <div className="flex justify-between py-2 border-b border-slate-800">
-            <span className="text-slate-400">TCP 端口</span>
-            <span className="text-white font-mono">{brokerInfo?.tcpPort}</span>
-          </div>
-          <div className="flex justify-between py-2 border-b border-slate-800">
-            <span className="text-slate-400">WebSocket 端口</span>
-            <span className="text-white font-mono">{brokerInfo?.wsPort}</span>
-          </div>
-          <div className="flex justify-between py-2">
-            <span className="text-slate-400">WebSocket URL</span>
+      <div className={`${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-gray-200"} rounded-xl border p-6`}>
+        <h2 className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-900"} mb-4`}>连接信息</h2>
+        <div className={`space-y-3 text-sm ${isDark ? "text-slate-400" : "text-gray-600"}`}>
+          {[
+            { label: "Broker 模式", value: brokerInfo?.mode },
+            { label: "主机", value: brokerInfo?.host },
+            { label: "TCP 端口", value: brokerInfo?.tcpPort },
+            { label: "WebSocket 端口", value: brokerInfo?.wsPort },
+          ].map((item) => (
+            <div key={item.label} className={`flex justify-between py-2 ${isDark ? "border-slate-800" : "border-gray-100"} border-b last:border-b-0`}>
+              <span>{item.label}</span>
+              <span className={`font-mono ${isDark ? "text-white" : "text-gray-900"}`}>{item.value}</span>
+            </div>
+          ))}
+          <div className={`flex justify-between py-2`}>
+            <span>WebSocket URL</span>
             <span className="text-cyan-400 font-mono text-xs">{brokerInfo?.wsUrl}</span>
           </div>
         </div>

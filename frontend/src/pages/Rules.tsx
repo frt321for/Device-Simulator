@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Plus, Edit2, Trash2, Zap, Save, X, ToggleLeft, ToggleRight } from "lucide-react";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { useTheme } from "../context/ThemeContext";
 
 interface Rule {
   id: number;
@@ -30,6 +31,8 @@ export default function Rules() {
   const [showForm, setShowForm] = useState(false);
   const [filterType, setFilterType] = useState<string>("all");
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const fetchRules = async () => {
     try {
@@ -98,12 +101,12 @@ export default function Rules() {
     <div className="p-8 max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-amber-600/20 rounded-xl">
+          <div className={`p-3 ${isDark ? "bg-amber-600/20" : "bg-amber-100"} rounded-xl`}>
             <Zap className="w-6 h-6 text-amber-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">规则配置</h1>
-            <p className="text-slate-400 text-sm mt-1">配置控制规则与物理反应规则</p>
+            <h1 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}>规则配置</h1>
+            <p className={`text-sm mt-1 ${isDark ? "text-slate-400" : "text-gray-500"}`}>配置控制规则与物理反应规则</p>
           </div>
         </div>
         <button
