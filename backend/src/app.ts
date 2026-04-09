@@ -10,6 +10,7 @@ import { DeviceRuntimeManager } from "./runtime/device-manager.js";
 import { StateBlackboard, TickManager } from "./runtime/blackboard.js";
 import { RuleRepository } from "./runtime/rules.js";
 import { RuleEngine } from "./runtime/rule-engine.js";
+import { PhysicalReactionEngine } from "./runtime/physical-reaction.js";
 
 export function createApp(config: Config, dbManager: DatabaseManager, brokerManager: BrokerManager) {
   const app = express();
@@ -31,13 +32,27 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
   });
 
   const ruleEngine = new RuleEngine(ruleRepo, blackboard, runtimeManager, ruleMqttClient);
+  const physicalReactionEngine = new PhysicalReactionEngine();
 
   // Set up tick callback for rule evaluation
   tickManager.setOnTick((snapshot) => {
-    const results = ruleEngine.evaluateSnapshot(snapshot);
-    const triggered = results.filter(r => r.triggered && r.commandPublished);
+    // 1. Evaluate control rules
+    const controlResults = ruleEngine.evaluateSnapshot(snapshot);
+    const triggered = controlResults.filter(r => r.triggered && r.commandPublished);
     if (triggered.length > 0) {
-      logger.info({ triggered: triggered.length, rules: triggered.map(r => r.ruleName) }, "Rules triggered this tick");
+      logger.info({ triggered: triggered.length, rules: triggered.map(r => r.ruleName) }, "Control rules triggered");
+    }
+
+    // 2. Evaluate physical reaction rules
+    const allRules = ruleRepo.findAll({ enabled: true });
+    const physicalResults = physicalReactionEngine.evaluateSnapshot(
+      allRules,
+      snapshot.devices,
+      (deviceId, propName, config) => runtimeManager.updateStrategy(deviceId, propName, config)
+    );
+    const reactionsApplied = physicalResults.filter(r => r.applied && r.strategyChanged);
+    if (reactionsApplied.length > 0) {
+      logger.info({ reactions: reactionsApplied.length, rules: reactionsApplied.map(r => r.ruleName) }, "Physical reactions applied");
     }
   });
 

@@ -65,7 +65,7 @@ export function generateValue(strategy: PropertyStrategy): number | boolean | st
       const max = cfg.max ?? 100;
 
       if (ctx.currentStep === undefined) {
-        ctx.currentStep = min;
+        ctx.currentStep = ctx.lastValue ?? min;
         ctx.lastStepChange = Date.now();
         ctx.stepDirection = 1;
       }

@@ -306,11 +306,16 @@ export class DeviceRuntimeManager {
     }
   }
 
-  updateStrategy(deviceId: string, propName: string, newConfig: StrategyConfig): boolean {
+  updateStrategy(deviceId: string, propName: string, newConfig: Record<string, unknown>): boolean {
     const runtime = this.devices.get(deviceId);
     if (!runtime) return false;
 
-    const updated = updateStrategy(runtime.strategies, propName, newConfig);
+    const strategy = runtime.strategies.find(s => s.propName === propName);
+    if (!strategy) return false;
+
+    // Convert generic config to StrategyConfig
+    const config: StrategyConfig = newConfig as StrategyConfig;
+    const updated = updateStrategy(runtime.strategies, propName, config);
     if (updated) {
       // Clear any runtime param override so strategy takes effect
       delete runtime.instance.runtimeParams[propName];
