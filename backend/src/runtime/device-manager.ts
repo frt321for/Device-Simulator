@@ -247,6 +247,18 @@ export class DeviceRuntimeManager {
       payload[strategy.propName] = value;
     }
 
+    // Sync properties to blackboard for rule engine
+    if (this.blackboard) {
+      const existing = this.blackboard.getDevice(runtime.deviceId);
+      if (existing) {
+        this.blackboard.updateDevice({
+          ...existing,
+          properties: { ...payload },
+          lastUpdateAt: Date.now(),
+        });
+      }
+    }
+
     runtime.mqttClient.publish(topic, JSON.stringify(payload), { qos: 1 });
 
     logStructuredEvent("telemetry_report", {

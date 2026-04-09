@@ -8,6 +8,8 @@ import { BrokerManager } from "./broker/index.js";
 import { createTemplateRouter, createInstanceRouter } from "./api/routes.js";
 import { DeviceRuntimeManager } from "./runtime/device-manager.js";
 import { StateBlackboard, TickManager } from "./runtime/blackboard.js";
+import { RuleRepository } from "./runtime/rules.js";
+import { RuleEngine } from "./runtime/rule-engine.js";
 
 export function createApp(config: Config, dbManager: DatabaseManager, brokerManager: BrokerManager) {
   const app = express();
@@ -16,6 +18,28 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
   const blackboard = new StateBlackboard();
   const tickManager = new TickManager(blackboard, 1000);
   const runtimeManager = new DeviceRuntimeManager(config, blackboard);
+  const ruleRepo = new RuleRepository(dbManager.getInstance());
+
+  // MQTT client for rule engine (reuse broker connection)
+  const mqtt = require("mqtt");
+  const ruleMqttClient = mqtt.connect({
+    host: config.brokerHost,
+    port: config.brokerTcpPort,
+    protocol: "mqtt",
+    clientId: `rule-engine-${Date.now()}`,
+    reconnectPeriod: 1000,
+  });
+
+  const ruleEngine = new RuleEngine(ruleRepo, blackboard, runtimeManager, ruleMqttClient);
+
+  // Set up tick callback for rule evaluation
+  tickManager.setOnTick((snapshot) => {
+    const results = ruleEngine.evaluateSnapshot(snapshot);
+    const triggered = results.filter(r => r.triggered && r.commandPublished);
+    if (triggered.length > 0) {
+      logger.info({ triggered: triggered.length, rules: triggered.map(r => r.ruleName) }, "Rules triggered this tick");
+    }
+  });
 
   // Middleware
   app.use(cors());
@@ -112,7 +136,8 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
       return res.status(400).json({ error: "Mode must be 'manual' or 'auto'" });
     }
 
-    const instanceRepo = new (require("./api/instances.js").InstanceRepository)(dbManager.getInstance());
+    const InstanceRepository = require("./api/instances.js").InstanceRepository;
+    const instanceRepo = new InstanceRepository(dbManager.getInstance());
     const instance = instanceRepo.findByDeviceId(deviceId);
     if (!instance) {
       return res.status(404).json({ error: "Instance not found" });
@@ -122,6 +147,67 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
     runtimeManager.updateDeviceMode(deviceId, mode as "manual" | "auto");
 
     res.json({ message: "Mode updated", deviceId, mode });
+  });
+
+  // Rule CRUD
+  app.get("/api/rules", (req, res) => {
+    const filter = {
+      ruleType: req.query.ruleType as string | undefined,
+      enabled: req.query.enabled !== undefined ? req.query.enabled === "true" : undefined,
+      sourceDeviceId: req.query.sourceDeviceId as string | undefined,
+    };
+    const rules = ruleRepo.findAll(filter);
+    res.json({ total: rules.length, rules });
+  });
+
+  app.get("/api/rules/:id", (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const rule = ruleRepo.findById(id);
+    if (!rule) return res.status(404).json({ error: "Rule not found" });
+    res.json(rule);
+  });
+
+  app.post("/api/rules", (req, res) => {
+    const data = req.body;
+    if (!data.name || !data.sourceDeviceId || !data.targetDeviceId || !data.condition || !data.action) {
+      return res.status(400).json({ error: "name, sourceDeviceId, targetDeviceId, condition, action are required" });
+    }
+    const id = ruleRepo.create({
+      name: data.name,
+      ruleType: data.ruleType ?? "control",
+      sourceDeviceId: data.sourceDeviceId,
+      targetDeviceId: data.targetDeviceId,
+      condition: data.condition,
+      action: data.action,
+      cooldownMs: data.cooldownMs ?? 5000,
+      enabled: data.enabled ?? true,
+    });
+    logStructuredEvent("rule_created", { ruleId: id, name: data.name, ruleType: data.ruleType });
+    res.status(201).json({ id, ...data });
+  });
+
+  app.put("/api/rules/:id", (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const existing = ruleRepo.findById(id);
+    if (!existing) return res.status(404).json({ error: "Rule not found" });
+    const updated = ruleRepo.update(id, req.body);
+    if (updated) {
+      ruleEngine.clearCooldown(id);
+      logStructuredEvent("rule_updated", { ruleId: id });
+      res.json(ruleRepo.findById(id));
+    } else {
+      res.status(400).json({ error: "No fields to update" });
+    }
+  });
+
+  app.delete("/api/rules/:id", (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const existing = ruleRepo.findById(id);
+    if (!existing) return res.status(404).json({ error: "Rule not found" });
+    ruleRepo.delete(id);
+    ruleEngine.clearCooldown(id);
+    logStructuredEvent("rule_deleted", { ruleId: id });
+    res.json({ message: "Rule deleted" });
   });
 
   // Update strategy for running device
