@@ -48,9 +48,9 @@ export function loadConfig(): Config {
 
   const config = result.data;
 
-  // Resolve dbPath relative to project root
+  // Resolve dbPath relative to backend project root (parent of src/)
   if (!path.isAbsolute(config.dbPath)) {
-    config.dbPath = path.resolve(__dirname, "..", config.dbPath);
+    config.dbPath = path.resolve(__dirname, "../..", config.dbPath);
   }
 
   return config;

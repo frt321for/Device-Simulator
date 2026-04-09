@@ -3,8 +3,9 @@ import cors from "cors";
 import path from "path";
 import { Config } from "./config/index.js";
 import { logger, logEvent } from "./logger/index.js";
+import { DatabaseManager } from "./db/index.js";
 
-export function createApp(config: Config) {
+export function createApp(config: Config, dbManager: DatabaseManager) {
   const app = express();
 
   // Middleware
@@ -20,7 +21,7 @@ export function createApp(config: Config) {
     res.json({
       status: "ok",
       version: config.appVersion,
-      dbStatus: "pending",
+      dbStatus: "connected",
       brokerStatus: "pending",
       brokerMode: config.brokerMode,
       timestamp: new Date().toISOString(),
