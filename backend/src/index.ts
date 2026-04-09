@@ -3,6 +3,7 @@ import { loadConfig, summarizeConfig } from "./config/index.js";
 import { createApp } from "./app.js";
 import { logEvent, logger } from "./logger/index.js";
 import { createDatabase } from "./db/index.js";
+import { BrokerManager } from "./broker/index.js";
 
 async function main() {
   // Load and validate configuration
@@ -14,8 +15,18 @@ async function main() {
   const dbManager = createDatabase(config);
   logEvent("db_ready", { dbPath: config.dbPath });
 
+  // Initialize broker
+  const brokerManager = new BrokerManager(config);
+  try {
+    await brokerManager.start();
+  } catch (err) {
+    logger.warn({ error: (err as Error).message }, "Primary broker failed, trying fallback");
+    await brokerManager.tryFallback();
+  }
+  logEvent("broker_ready", brokerManager.getInfo());
+
   // Create and start Express app
-  const app = createApp(config, dbManager);
+  const app = createApp(config, dbManager, brokerManager);
 
   app.listen(config.port, config.host, () => {
     logEvent("app_ready", {
@@ -25,12 +36,14 @@ async function main() {
     });
     console.log(`\n✅ Server running at http://${config.host}:${config.port}`);
     console.log(`🏥 Health check: http://${config.host}:${config.port}/api/health`);
+    console.log(`🔌 Broker info: http://${config.host}:${config.port}/api/broker/info`);
     console.log(`🐛 Debug page: http://${config.host}:${config.port}/debug.html\n`);
   });
 
   // Graceful shutdown
-  process.on("SIGINT", () => {
+  process.on("SIGINT", async () => {
     logger.info("Shutting down...");
+    await brokerManager.close();
     dbManager.close();
     process.exit(0);
   });

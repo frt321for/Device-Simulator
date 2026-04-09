@@ -4,8 +4,9 @@ import path from "path";
 import { Config } from "./config/index.js";
 import { logger, logEvent } from "./logger/index.js";
 import { DatabaseManager } from "./db/index.js";
+import { BrokerManager } from "./broker/index.js";
 
-export function createApp(config: Config, dbManager: DatabaseManager) {
+export function createApp(config: Config, dbManager: DatabaseManager, brokerManager: BrokerManager) {
   const app = express();
 
   // Middleware
@@ -17,14 +18,26 @@ export function createApp(config: Config, dbManager: DatabaseManager) {
   app.use(express.static(publicDir));
 
   // Health check
-  app.get("/api/health", (_req, res) => {
+  app.get("/api/health", async (_req, res) => {
+    const brokerInfo = brokerManager.getInfo();
+    const testResult = await brokerManager.testConnection();
     res.json({
       status: "ok",
       version: config.appVersion,
       dbStatus: "connected",
-      brokerStatus: "pending",
-      brokerMode: config.brokerMode,
+      brokerStatus: brokerInfo.connected ? "connected" : testResult.success ? "connected" : "disconnected",
+      brokerMode: brokerInfo.mode,
       timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Broker info and test endpoint
+  app.get("/api/broker/info", async (_req, res) => {
+    const info = brokerManager.getInfo();
+    const test = await brokerManager.testConnection();
+    res.json({
+      ...info,
+      connectionTest: test,
     });
   });
 

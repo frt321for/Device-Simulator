@@ -15,7 +15,9 @@
       "Bash(git init)",
       "Bash(git commit *)",
       "Bash(dir *)",
-      "Bash(pnpm exec *)"
+      "Bash(pnpm exec *)",
+      "Bash(git checkout *)",
+      "Bash(rmdir *)"
     ]
   },
   "$version": 3
