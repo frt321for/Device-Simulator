@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IoT Debug Console</title>
   <script src="/mqtt.min.js"></script>
+  <script src="/chart.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -14,8 +15,8 @@
       min-height: 100vh;
       line-height: 1.5;
     }
-    .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
-    
+    .container { max-width: 1600px; margin: 0 auto; padding: 24px; }
+
     /* Header */
     .header {
       display: flex;
@@ -87,7 +88,7 @@
     .btn-ghost:hover { color: #e2e8f0; border-color: #475569; }
 
     /* Main Layout */
-    .main-layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+    .main-layout { display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
     @media (max-width: 1024px) { .main-layout { grid-template-columns: 1fr; } }
 
     /* Panels */
@@ -152,6 +153,16 @@
     }
     .panel-card-body .field input:focus { border-color: #f59e0b; }
     .panel-card-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+    /* Chart container */
+    .chart-container {
+      position: relative;
+      height: 180px;
+      margin-top: 12px;
+      padding: 8px;
+      background: #0f172a;
+      border-radius: 8px;
+    }
 
     /* Add Panel Form */
     .add-panel-form {
@@ -305,22 +316,28 @@
           <h4>添加面板</h4>
           <div class="field">
             <label>面板名称</label>
-            <input type="text" id="addPanelName" placeholder="如: 风扇-001">
+            <input type="text" id="addPanelName" placeholder="如: 温度传感器-001">
           </div>
           <div class="field">
             <label>类型</label>
             <select id="addPanelType">
               <option value="control">控制型 (开关)</option>
-              <option value="telemetry">数值型 (遥测)</option>
+              <option value="telemetry">数值型 (遥测+曲线)</option>
             </select>
           </div>
           <div class="field">
             <label>订阅 Topic</label>
-            <input type="text" id="addPanelSubTopic" placeholder="device/fan-001/telemetry">
+            <input type="text" id="addPanelSubTopic" placeholder="device/temp-001/telemetry">
           </div>
           <div class="field" id="addPanelPubTopicField" style="display:none;">
             <label>发布 Topic (控制型)</label>
-            <input type="text" id="addPanelPubTopic" placeholder="device/fan-001/command">
+            <input type="text" id="addPanelPubTopic" placeholder="device/temp-001/command">
+          </div>
+          <div class="field" id="addPanelChartFieldContainer">
+            <label>图表数据字段</label>
+            <input type="text" id="addPanelChartField" placeholder="如: temperature">
+            <label style="margin-top:4px;">最大数据点数</label>
+            <input type="number" id="addPanelMaxPoints" value="50" min="10" max="200">
           </div>
           <div class="form-actions">
             <button class="btn btn-primary btn-sm" onclick="addPanel()">添加</button>
@@ -354,6 +371,7 @@
     // State
     let client = null;
     let panels = [];
+    let charts = {};
     let logEntries = [];
     let panelIdCounter = 0;
 
@@ -373,6 +391,7 @@
     // Panel type toggle
     document.getElementById('addPanelType').addEventListener('change', function() {
       document.getElementById('addPanelPubTopicField').style.display = this.value === 'control' ? 'block' : 'none';
+      document.getElementById('addPanelChartField').style.display = this.value === 'telemetry' ? 'block' : 'none';
     });
 
     function showAddForm() { addPanelForm.style.display = 'block'; }
@@ -429,7 +448,7 @@
       client.on('message', function(topic, message) {
         const msg = message.toString();
         addLog(topic, null, msg, 'in');
-        
+
         // Update panels
         panels.forEach(p => {
           if (p.subTopic && topic === p.subTopic) {
@@ -521,12 +540,14 @@
       const type = document.getElementById('addPanelType').value;
       const subTopic = document.getElementById('addPanelSubTopic').value.trim();
       const pubTopic = document.getElementById('addPanelPubTopic').value.trim();
+      const chartField = document.getElementById('addPanelChartField').value.trim();
+      const maxPoints = parseInt(document.getElementById('addPanelMaxPoints').value) || 50;
 
       if (!name) { alert('请输入面板名称'); return; }
       if (!subTopic) { alert('请输入订阅 Topic'); return; }
 
       const id = ++panelIdCounter;
-      const panel = { id: id, name: name, type: type, subTopic: subTopic, pubTopic: pubTopic, currentValue: null };
+      const panel = { id: id, name: name, type: type, subTopic: subTopic, pubTopic: pubTopic, chartField: chartField, maxPoints: maxPoints, currentValue: null, chartData: [] };
       panels.push(panel);
 
       // Subscribe
@@ -544,9 +565,15 @@
       document.getElementById('addPanelName').value = '';
       document.getElementById('addPanelSubTopic').value = '';
       document.getElementById('addPanelPubTopic').value = '';
+      document.getElementById('addPanelChartField').value = '';
     }
 
     function removePanel(id) {
+      // Destroy chart if exists
+      if (charts[id]) {
+        charts[id].destroy();
+        delete charts[id];
+      }
       panels = panels.filter(p => p.id !== id);
       renderPanels();
     }
@@ -593,33 +620,43 @@
 
       panel.currentValue = msg;
       const valueEl = document.getElementById('value_' + id);
-      if (valueEl) {
-        try {
-          const data = JSON.parse(msg);
-          if (panel.type === 'control') {
-            // Try to find boolean value
-            for (const key in data) {
-              if (typeof data[key] === 'boolean') {
-                const toggleInput = document.getElementById('toggle_' + id);
-                if (toggleInput) toggleInput.checked = data[key];
-                break;
-              }
-            }
-            valueEl.textContent = msg;
-          } else {
-            // Telemetry: find first number
-            for (const key in data) {
-              if (typeof data[key] === 'number') {
-                valueEl.textContent = data[key];
-                const labelEl = document.getElementById('valueLabel_' + id);
-                if (labelEl) labelEl.textContent = key;
-                break;
-              }
+
+      try {
+        const data = JSON.parse(msg);
+        if (panel.type === 'control') {
+          // Try to find boolean value
+          for (const key in data) {
+            if (typeof data[key] === 'boolean') {
+              const toggleInput = document.getElementById('toggle_' + id);
+              if (toggleInput) toggleInput.checked = data[key];
+              break;
             }
           }
-        } catch(e) {
-          valueEl.textContent = msg;
+          if (valueEl) valueEl.textContent = msg;
+        } else if (panel.type === 'telemetry' && panel.chartField) {
+          // Update chart
+          const chartValue = data[panel.chartField];
+          if (typeof chartValue === 'number' && charts[id]) {
+            const now = new Date();
+            const timeStr = now.toTimeString().slice(0, 8);
+
+            panel.chartData.push({ x: timeStr, y: chartValue });
+            if (panel.chartData.length > panel.maxPoints) {
+              panel.chartData.shift();
+            }
+
+            charts[id].data.labels = panel.chartData.map(d => d.x);
+            charts[id].data.datasets[0].data = panel.chartData.map(d => d.y);
+            charts[id].update('none');
+
+            // Update value display
+            if (valueEl) valueEl.textContent = chartValue.toFixed(2);
+            const labelEl = document.getElementById('valueLabel_' + id);
+            if (labelEl) labelEl.textContent = panel.chartField + ' (最新)';
+          }
         }
+      } catch(e) {
+        if (valueEl) valueEl.textContent = msg;
       }
     }
 
@@ -674,6 +711,7 @@
               '</div>' +
               '<div class="value-display" id="value_' + p.id + '">-</div>' +
               '<div class="value-label" id="valueLabel_' + p.id + '">等待数据...</div>' +
+              '<div class="chart-container"><canvas id="chart_' + p.id + '"></canvas></div>' +
               '<div style="margin-top: 10px; text-align: right;">' +
                 '<button class="btn btn-ghost btn-sm" onclick="removePanel(' + p.id + ')">删除</button>' +
               '</div>' +
@@ -681,6 +719,63 @@
           '</div>';
         }
       }).join('');
+
+      // Initialize charts after DOM render
+      panels.forEach(p => {
+        if (p.type === 'telemetry' && p.chartField) {
+          const ctx = document.getElementById('chart_' + p.id);
+          if (ctx && !charts[p.id]) {
+            charts[p.id] = new Chart(ctx, {
+              type: 'line',
+              data: {
+                labels: [],
+                datasets: [{
+                  label: p.chartField,
+                  data: [],
+                  borderColor: '#f59e0b',
+                  backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                  borderWidth: 2,
+                  fill: true,
+                  tension: 0.4,
+                  pointRadius: 0,
+                  pointHitRadius: 5,
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                scales: {
+                  x: {
+                    display: true,
+                    grid: { color: '#334155' },
+                    ticks: { color: '#64748b', font: { size: 10 }, maxTicksLimit: 6 }
+                  },
+                  y: {
+                    display: true,
+                    grid: { color: '#334155' },
+                    ticks: { color: '#64748b', font: { size: 10 } }
+                  }
+                },
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    backgroundColor: '#1e293b',
+                    titleColor: '#e2e8f0',
+                    bodyColor: '#94a3b8',
+                    borderColor: '#475569',
+                    borderWidth: 1,
+                  }
+                },
+                interaction: {
+                  intersect: false,
+                  mode: 'index',
+                }
+              }
+            });
+          }
+        }
+      });
     }
 
     function toggleSwitch(id) {

@@ -3,8 +3,6 @@ import { logger, logEvent } from "../logger/index.js";
 import mqtt from "mqtt";
 import { Aedes } from "aedes";
 import { createServer as createMqttServer } from "aedes-server-factory";
-import http from "http";
-import WebSocket from "ws";
 import { EventEmitter } from "events";
 
 export interface BrokerInfo {
@@ -20,8 +18,7 @@ export interface BrokerInfo {
 export class BrokerManager extends EventEmitter {
   private config: Config;
   private internalBroker?: Aedes;
-  private internalServer?: http.Server;
-  private internalWsServer?: WebSocket.Server;
+  private internalServer?: any;
   private info: BrokerInfo;
 
   constructor(config: Config) {
@@ -113,25 +110,17 @@ export class BrokerManager extends EventEmitter {
           logger.info({ port: this.config.internalBrokerTcpPort }, "Internal broker TCP listener ready");
         });
 
-        // WebSocket server (manual implementation)
-        const wsHttpServer = http.createServer();
-        this.internalWsServer = new WebSocket.Server({
-          server: wsHttpServer,
-          path: "/mqtt",
-        });
-
-        this.internalWsServer.on("connection", (socket, req) => {
-          const stream = WebSocket.createWebSocketStream(socket, { encoding: "utf8" });
-          (this.internalBroker as any).handleStream(stream, req);
-        });
-
-        wsHttpServer.listen(this.config.internalBrokerWsPort, this.config.brokerHost, () => {
+        // WebSocket server using aedes-server-factory
+        const wsServer = createMqttServer(this.internalBroker, { ws: true, port: this.config.internalBrokerWsPort, host: this.config.brokerHost });
+        wsServer.listen(this.config.internalBrokerWsPort, this.config.brokerHost, () => {
           logger.info({ port: this.config.internalBrokerWsPort }, "Internal broker WS listener ready");
           this.info.connected = true;
           this.info.mode = "internal";
           this.info.wsPort = this.config.internalBrokerWsPort;
           this.info.wsUrl = `ws://${this.config.brokerHost}:${this.config.internalBrokerWsPort}/mqtt`;
           this.info.lastTestAt = new Date().toISOString();
+          // Store wsServer reference for cleanup
+          (this as any)._wsServer = wsServer;
           resolve();
         });
 
@@ -210,12 +199,8 @@ export class BrokerManager extends EventEmitter {
     if (this.internalServer) {
       await new Promise<void>((resolve) => this.internalServer!.close(() => resolve()));
     }
-    if (this.internalWsServer) {
-      await new Promise<void>((resolve) => {
-        this.internalWsServer!.close(() => {
-          this.internalWsServer!.server.close(() => resolve());
-        });
-      });
+    if ((this as any)._wsServer) {
+      await new Promise<void>((resolve) => (this as any)._wsServer.close(() => resolve()));
     }
     logEvent("broker_stopped", { mode: this.info.mode });
   }
