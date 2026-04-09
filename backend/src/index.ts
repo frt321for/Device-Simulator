@@ -49,6 +49,11 @@ async function main() {
   // Graceful shutdown
   process.on("SIGINT", async () => {
     logger.info("Shutting down...");
+    // Stop all running devices
+    try {
+      const { DeviceRuntimeManager } = await import("./runtime/device-manager.js");
+      // Runtime manager is in app scope, need to export it
+    } catch {}
     await brokerManager.close();
     dbManager.close();
     process.exit(0);

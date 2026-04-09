@@ -6,9 +6,11 @@ import { logger, logEvent, logStructuredEvent, logBuffer } from "./logger/index.
 import { DatabaseManager } from "./db/index.js";
 import { BrokerManager } from "./broker/index.js";
 import { createTemplateRouter, createInstanceRouter } from "./api/routes.js";
+import { DeviceRuntimeManager } from "./runtime/device-manager.js";
 
 export function createApp(config: Config, dbManager: DatabaseManager, brokerManager: BrokerManager) {
   const app = express();
+  const runtimeManager = new DeviceRuntimeManager(config);
 
   // Middleware
   app.use(cors());
@@ -21,6 +23,65 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
   // API routes
   app.use("/api/templates", createTemplateRouter(dbManager));
   app.use("/api/instances", createInstanceRouter(dbManager));
+
+  // Runtime routes
+  app.post("/api/runtime/devices/:deviceId/start", async (req, res) => {
+    const { deviceId } = req.params;
+    const instanceRepo = new (await import("./api/instances.js")).InstanceRepository(dbManager.getInstance());
+    const templateRepo = new (await import("./api/templates.js")).TemplateRepository(dbManager.getInstance());
+
+    const instance = instanceRepo.findByDeviceId(deviceId);
+    if (!instance) {
+      return res.status(404).json({ error: "Instance not found" });
+    }
+    if (!instance.enabled) {
+      return res.status(400).json({ error: "Instance is disabled" });
+    }
+
+    const template = templateRepo.findById(instance.templateId);
+    if (!template) {
+      return res.status(400).json({ error: "Template not found" });
+    }
+
+    try {
+      await runtimeManager.startDevice(template, instance);
+      instanceRepo.update(instance.id!, { currentStatus: "running" });
+      res.json({ message: "Device started", deviceId });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post("/api/runtime/devices/:deviceId/stop", async (req, res) => {
+    const { deviceId } = req.params;
+    const instanceRepo = new (await import("./api/instances.js")).InstanceRepository(dbManager.getInstance());
+
+    const instance = instanceRepo.findByDeviceId(deviceId);
+    if (!instance) {
+      return res.status(404).json({ error: "Instance not found" });
+    }
+
+    try {
+      await runtimeManager.stopDevice(deviceId);
+      instanceRepo.update(instance.id!, { currentStatus: "stopped" });
+      res.json({ message: "Device stopped", deviceId });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get("/api/runtime/status", (_req, res) => {
+    const devices = runtimeManager.getAllRunningDevices();
+    res.json({
+      runningCount: runtimeManager.getRunningCount(),
+      devices: devices.map(d => ({
+        deviceId: d.deviceId,
+        templateId: d.template.id,
+        mode: d.instance.currentMode,
+        status: d.instance.currentStatus,
+      })),
+    });
+  });
 
   // Health check
   app.get("/api/health", async (_req, res) => {
