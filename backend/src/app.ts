@@ -5,7 +5,7 @@ import { Config } from "./config/index.js";
 import { logger, logEvent, logStructuredEvent, logBuffer } from "./logger/index.js";
 import { DatabaseManager } from "./db/index.js";
 import { BrokerManager } from "./broker/index.js";
-import { createTemplateRouter } from "./api/routes.js";
+import { createTemplateRouter, createInstanceRouter } from "./api/routes.js";
 
 export function createApp(config: Config, dbManager: DatabaseManager, brokerManager: BrokerManager) {
   const app = express();
@@ -20,6 +20,7 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
 
   // API routes
   app.use("/api/templates", createTemplateRouter(dbManager));
+  app.use("/api/instances", createInstanceRouter(dbManager));
 
   // Health check
   app.get("/api/health", async (_req, res) => {
