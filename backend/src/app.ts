@@ -5,6 +5,7 @@ import { Config } from "./config/index.js";
 import { logger, logEvent, logStructuredEvent, logBuffer } from "./logger/index.js";
 import { DatabaseManager } from "./db/index.js";
 import { BrokerManager } from "./broker/index.js";
+import { createTemplateRouter } from "./api/routes.js";
 
 export function createApp(config: Config, dbManager: DatabaseManager, brokerManager: BrokerManager) {
   const app = express();
@@ -16,6 +17,9 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
   // Serve debug.html from public directory
   const publicDir = path.resolve(__dirname, "../../public");
   app.use(express.static(publicDir));
+
+  // API routes
+  app.use("/api/templates", createTemplateRouter(dbManager));
 
   // Health check
   app.get("/api/health", async (_req, res) => {
