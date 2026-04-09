@@ -83,6 +83,23 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
     });
   });
 
+  // Update strategy for running device
+  app.put("/api/runtime/devices/:deviceId/strategy", (req, res) => {
+    const { deviceId } = req.params;
+    const { propName, config } = req.body;
+
+    if (!propName || !config) {
+      return res.status(400).json({ error: "propName and config are required" });
+    }
+
+    const updated = runtimeManager.updateStrategy(deviceId, propName, config);
+    if (updated) {
+      res.json({ message: "Strategy updated", deviceId, propName });
+    } else {
+      res.status(404).json({ error: "Device not running or property not found" });
+    }
+  });
+
   // Health check
   app.get("/api/health", async (_req, res) => {
     const brokerInfo = brokerManager.getInfo();

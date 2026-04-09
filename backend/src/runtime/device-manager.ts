@@ -1,8 +1,17 @@
 import mqtt from "mqtt";
 import { Config } from "../config/index.js";
-import { DeviceTemplate } from "./templates.js";
-import { DeviceInstance } from "./instances.js";
+import { DeviceTemplate } from "../api/templates.js";
+import { DeviceInstance } from "../api/instances.js";
 import { logStructuredEvent, logger } from "../logger/index.js";
+import {
+  PropertyStrategy,
+  createPropertyStrategies,
+  updateStrategy,
+  generateValue,
+  generateBooleanValue,
+  generateStringValue,
+  StrategyConfig,
+} from "./strategy-engine.js";
 
 export interface DeviceRuntime {
   deviceId: string;
@@ -12,7 +21,7 @@ export interface DeviceRuntime {
   reportTimer?: NodeJS.Timeout;
   heartbeatTimer?: NodeJS.Timeout;
   isRunning: boolean;
-  lastTickValue: Record<string, number>;
+  strategies: PropertyStrategy[];
 }
 
 export class DeviceRuntimeManager {
@@ -54,13 +63,12 @@ export class DeviceRuntimeManager {
     const reportInterval = instance.reportIntervalMs ?? template.reportIntervalMs;
     const heartbeatInterval = instance.heartbeatIntervalMs ?? template.heartbeatIntervalMs;
 
-    // Initialize tick values
-    const lastTickValue: Record<string, number> = {};
-    for (const prop of template.propertySchema) {
-      if (prop.type === "number") {
-        lastTickValue[prop.name] = prop.defaultValue as number;
-      }
-    }
+    // Initialize strategies
+    const strategyConfig = (template.defaultStrategy as Record<string, StrategyConfig>) ?? {};
+    const strategies = createPropertyStrategies(
+      template.propertySchema.map(p => ({ name: p.name, type: p.type, defaultValue: p.defaultValue })),
+      strategyConfig
+    );
 
     const runtime: DeviceRuntime = {
       deviceId,
@@ -70,7 +78,7 @@ export class DeviceRuntimeManager {
       reportTimer: undefined,
       heartbeatTimer: undefined,
       isRunning: true,
-      lastTickValue,
+      strategies,
     };
 
     // Start reporting
@@ -195,22 +203,27 @@ export class DeviceRuntimeManager {
       timestamp: new Date().toISOString(),
     };
 
-    for (const prop of runtime.template.propertySchema) {
+    for (const strategy of runtime.strategies) {
       let value: unknown;
 
       // Check if there's a runtime param override (from control commands)
-      if (runtime.instance.runtimeParams[prop.name] !== undefined) {
-        value = runtime.instance.runtimeParams[prop.name];
-        if (prop.type === "number" && typeof value === "number") {
-          runtime.lastTickValue[prop.name] = value;
-        }
-      } else if (prop.type === "number") {
-        value = runtime.lastTickValue[prop.name] ?? prop.defaultValue;
+      if (runtime.instance.runtimeParams[strategy.propName] !== undefined) {
+        value = runtime.instance.runtimeParams[strategy.propName];
       } else {
-        value = prop.defaultValue;
+        // Use strategy to generate value
+        const prop = runtime.template.propertySchema.find(p => p.name === strategy.propName);
+        if (!prop) continue;
+
+        if (prop.type === "number") {
+          value = generateValue(strategy);
+        } else if (prop.type === "boolean") {
+          value = generateBooleanValue(strategy);
+        } else {
+          value = generateStringValue(strategy);
+        }
       }
 
-      payload[prop.name] = value;
+      payload[strategy.propName] = value;
     }
 
     runtime.mqttClient.publish(topic, JSON.stringify(payload), { qos: 1 });
@@ -249,12 +262,6 @@ export class DeviceRuntimeManager {
         // Update runtime params (business state)
         runtime.instance.runtimeParams[key] = value;
         changes[key] = value;
-
-        // Also update lastTickValue for number types so telemetry reflects the change
-        const prop = runtime.template.propertySchema.find(p => p.name === key);
-        if (prop && prop.type === "number" && typeof value === "number") {
-          runtime.lastTickValue[key] = value;
-        }
       }
 
       logStructuredEvent("control_command_applied", {
@@ -264,6 +271,23 @@ export class DeviceRuntimeManager {
     } catch (err) {
       logger.error({ deviceId: runtime.deviceId, error: (err as Error).message }, "Failed to parse control message");
     }
+  }
+
+  updateStrategy(deviceId: string, propName: string, newConfig: StrategyConfig): boolean {
+    const runtime = this.devices.get(deviceId);
+    if (!runtime) return false;
+
+    const updated = updateStrategy(runtime.strategies, propName, newConfig);
+    if (updated) {
+      // Clear any runtime param override so strategy takes effect
+      delete runtime.instance.runtimeParams[propName];
+      logStructuredEvent("strategy_updated", {
+        deviceId,
+        propName,
+        newConfig: JSON.stringify(newConfig),
+      });
+    }
+    return updated;
   }
 
   async shutdown(): Promise<void> {
