@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { loadConfig, summarizeConfig } from "./config/index.js";
 import { createApp } from "./app.js";
-import { logEvent, logger } from "./logger/index.js";
+import { logEvent, logStructuredEvent, logger } from "./logger/index.js";
 import { createDatabase } from "./db/index.js";
 import { BrokerManager } from "./broker/index.js";
 
@@ -9,11 +9,11 @@ async function main() {
   // Load and validate configuration
   const config = loadConfig();
   console.log(summarizeConfig(config));
-  logEvent("config_loaded", { config: summarizeConfig(config) });
+  logStructuredEvent("config_loaded", { config: summarizeConfig(config) });
 
   // Initialize database
   const dbManager = createDatabase(config);
-  logEvent("db_ready", { dbPath: config.dbPath });
+  logStructuredEvent("db_ready", { dbPath: config.dbPath });
 
   // Initialize broker
   const brokerManager = new BrokerManager(config);
@@ -23,13 +23,19 @@ async function main() {
     logger.warn({ error: (err as Error).message }, "Primary broker failed, trying fallback");
     await brokerManager.tryFallback();
   }
-  logEvent("broker_ready", brokerManager.getInfo());
+  const brokerInfo = brokerManager.getInfo();
+  logStructuredEvent("broker_started", {
+    mode: brokerInfo.mode,
+    host: brokerInfo.host,
+    wsUrl: brokerInfo.wsUrl,
+    connected: brokerInfo.connected,
+  });
 
   // Create and start Express app
   const app = createApp(config, dbManager, brokerManager);
 
   app.listen(config.port, config.host, () => {
-    logEvent("app_ready", {
+    logStructuredEvent("app_ready", {
       url: `http://${config.host}:${config.port}`,
       healthUrl: `http://${config.host}:${config.port}/api/health`,
       debugUrl: `http://${config.host}:${config.port}/debug.html`,

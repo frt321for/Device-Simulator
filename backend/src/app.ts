@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import path from "path";
 import { Config } from "./config/index.js";
-import { logger, logEvent } from "./logger/index.js";
+import { logger, logEvent, logStructuredEvent, logBuffer } from "./logger/index.js";
 import { DatabaseManager } from "./db/index.js";
 import { BrokerManager } from "./broker/index.js";
 
@@ -43,16 +43,41 @@ export function createApp(config: Config, dbManager: DatabaseManager, brokerMana
 
   // Runtime summary (placeholder for stage 1)
   app.get("/api/runtime/summary", (_req, res) => {
+    const brokerInfo = brokerManager.getInfo();
+    const logs = logBuffer.getAll();
     res.json({
-      brokerMode: config.brokerMode,
+      brokerMode: brokerInfo.mode,
+      brokerConnected: brokerInfo.connected,
       onlineDevices: 0,
       runningDevices: 0,
       messagesPerMinute: 0,
       heartbeatsPerMinute: 0,
       recentRuleHits: 0,
       recentCommands: 0,
-      recentErrors: 0,
+      recentErrors: logs.filter(l => l.level === "error").length,
+      recentLogs: logs.length,
     });
+  });
+
+  // Log reading and filtering
+  app.get("/api/logs", (req, res) => {
+    const { deviceId, eventType, level, limit } = req.query;
+    const logs = logBuffer.filter({
+      deviceId: deviceId as string | undefined,
+      eventType: eventType as string | undefined,
+      level: level as string | undefined,
+      limit: limit ? parseInt(limit as string, 10) : 100,
+    });
+    res.json({
+      total: logs.length,
+      entries: logs,
+    });
+  });
+
+  // Clear logs
+  app.post("/api/logs/clear", (_req, res) => {
+    logBuffer.clear();
+    res.json({ message: "Logs cleared" });
   });
 
   // Error handler
