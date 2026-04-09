@@ -17,7 +17,8 @@
       "Bash(dir *)",
       "Bash(pnpm exec *)",
       "Bash(git checkout *)",
-      "Bash(rmdir *)"
+      "Bash(rmdir *)",
+      "Bash(sleep *)"
     ]
   },
   "$version": 3

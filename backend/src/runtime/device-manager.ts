@@ -198,11 +198,14 @@ export class DeviceRuntimeManager {
     for (const prop of runtime.template.propertySchema) {
       let value: unknown;
 
-      if (prop.type === "number") {
-        // Simple fixed value for now (strategies come later)
+      // Check if there's a runtime param override (from control commands)
+      if (runtime.instance.runtimeParams[prop.name] !== undefined) {
+        value = runtime.instance.runtimeParams[prop.name];
+        if (prop.type === "number" && typeof value === "number") {
+          runtime.lastTickValue[prop.name] = value;
+        }
+      } else if (prop.type === "number") {
         value = runtime.lastTickValue[prop.name] ?? prop.defaultValue;
-      } else if (prop.type === "boolean") {
-        value = prop.defaultValue;
       } else {
         value = prop.defaultValue;
       }
@@ -238,11 +241,26 @@ export class DeviceRuntimeManager {
         command: JSON.stringify(command),
       });
 
-      // Process command - update runtime params
+      // Process command - update business state and runtime params
+      const changes: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(command)) {
         if (key === "deviceId" || key === "timestamp") continue;
+        
+        // Update runtime params (business state)
         runtime.instance.runtimeParams[key] = value;
+        changes[key] = value;
+
+        // Also update lastTickValue for number types so telemetry reflects the change
+        const prop = runtime.template.propertySchema.find(p => p.name === key);
+        if (prop && prop.type === "number" && typeof value === "number") {
+          runtime.lastTickValue[key] = value;
+        }
       }
+
+      logStructuredEvent("control_command_applied", {
+        deviceId: runtime.deviceId,
+        changes: JSON.stringify(changes),
+      });
     } catch (err) {
       logger.error({ deviceId: runtime.deviceId, error: (err as Error).message }, "Failed to parse control message");
     }
