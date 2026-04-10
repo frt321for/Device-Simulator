@@ -1,4 +1,4 @@
-import express from "express";
+import express, { Express } from "express";
 import cors from "cors";
 import path from "path";
 import { Config } from "./config/index.js";
@@ -12,7 +12,7 @@ import { RuleRepository } from "./runtime/rules.js";
 import { RuleEngine } from "./runtime/rule-engine.js";
 import { PhysicalReactionEngine } from "./runtime/physical-reaction.js";
 
-export function createApp(config: Config, dbManager: DatabaseManager, brokerManager: BrokerManager) {
+export function createApp(config: Config, dbManager: DatabaseManager, brokerManager: BrokerManager): { app: Express; tickManager: any; runtimeManager: any } {
   const app = express();
 
   // State blackboard and tick scheduler

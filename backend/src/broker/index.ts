@@ -40,7 +40,7 @@ export class BrokerManager extends EventEmitter {
     } else {
       await this.startInternal();
     }
-    logEvent("broker_started", this.getInfo());
+    logEvent("broker_started", this.getInfo() as unknown as Record<string, unknown>);
   }
 
   private async startExternal(): Promise<void> {
@@ -111,7 +111,7 @@ export class BrokerManager extends EventEmitter {
         });
 
         // WebSocket server using aedes-server-factory
-        const wsServer = createMqttServer(this.internalBroker, { ws: true, port: this.config.internalBrokerWsPort, host: this.config.brokerHost });
+        const wsServer = createMqttServer(this.internalBroker, { ws: true } as any);
         wsServer.listen(this.config.internalBrokerWsPort, this.config.brokerHost, () => {
           logger.info({ port: this.config.internalBrokerWsPort }, "Internal broker WS listener ready");
           this.info.connected = true;
@@ -124,9 +124,8 @@ export class BrokerManager extends EventEmitter {
           resolve();
         });
 
-        this.internalBroker.on("error", (err) => {
-          logger.error({ error: err.message }, "Internal broker error");
-          reject(err);
+        this.internalBroker.on("clientError", (_client: any, err: Error) => {
+          logger.error({ error: err.message }, "Internal broker client error");
         });
       } catch (err) {
         reject(err);

@@ -3,8 +3,8 @@ export interface StrategyConfig {
   // fixed
   value?: number | boolean | string;
   // random
-  min?: number;
-  max?: number;
+  rangeMin?: number;
+  rangeMax?: number;
   candidates?: (number | boolean | string)[];
   // sine
   amplitude?: number;
@@ -13,8 +13,8 @@ export interface StrategyConfig {
   // step
   stepSize?: number;
   stepInterval?: number;
-  min?: number;
-  max?: number;
+  stepMin?: number;
+  stepMax?: number;
 }
 
 export interface StrategyContext {
@@ -44,8 +44,8 @@ export function generateValue(strategy: PropertyStrategy): number | boolean | st
       if (cfg.candidates && cfg.candidates.length > 0) {
         return cfg.candidates[Math.floor(Math.random() * cfg.candidates.length)];
       }
-      const min = cfg.min ?? 0;
-      const max = cfg.max ?? 100;
+      const min = cfg.rangeMin ?? 0;
+      const max = cfg.rangeMax ?? 100;
       return Math.round((Math.random() * (max - min) + min) * 100) / 100;
 
     case "sine": {
@@ -61,8 +61,8 @@ export function generateValue(strategy: PropertyStrategy): number | boolean | st
     case "step": {
       const stepSize = cfg.stepSize ?? 1;
       const stepInterval = cfg.stepInterval ?? 10000; // ms
-      const min = cfg.min ?? 0;
-      const max = cfg.max ?? 100;
+      const min = cfg.stepMin ?? 0;
+      const max = cfg.stepMax ?? 100;
 
       if (ctx.currentStep === undefined) {
         ctx.currentStep = ctx.lastValue ?? min;

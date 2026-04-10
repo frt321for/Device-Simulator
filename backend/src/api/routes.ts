@@ -1,10 +1,10 @@
-import express from "express";
+import express, { Router } from "express";
 import { DatabaseManager } from "../db/index.js";
 import { TemplateRepository, DeviceTemplate } from "./templates.js";
 import { InstanceRepository, DeviceInstance } from "./instances.js";
 import { logStructuredEvent } from "../logger/index.js";
 
-export function createTemplateRouter(dbManager: DatabaseManager) {
+export function createTemplateRouter(dbManager: DatabaseManager): Router {
   const router = express.Router();
   const repo = new TemplateRepository(dbManager.getInstance());
 
@@ -119,7 +119,7 @@ export function createTemplateRouter(dbManager: DatabaseManager) {
   return router;
 }
 
-export function createInstanceRouter(dbManager: DatabaseManager) {
+export function createInstanceRouter(dbManager: DatabaseManager): Router {
   const router = express.Router();
   const repo = new InstanceRepository(dbManager.getInstance());
   const templateRepo = new TemplateRepository(dbManager.getInstance());

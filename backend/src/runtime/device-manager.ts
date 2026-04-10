@@ -314,7 +314,7 @@ export class DeviceRuntimeManager {
     if (!strategy) return false;
 
     // Convert generic config to StrategyConfig
-    const config: StrategyConfig = newConfig as StrategyConfig;
+    const config = newConfig as unknown as StrategyConfig;
     const updated = updateStrategy(runtime.strategies, propName, config);
     if (updated) {
       // Clear any runtime param override so strategy takes effect
