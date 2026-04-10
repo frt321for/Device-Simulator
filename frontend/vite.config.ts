@@ -10,6 +10,18 @@ export default defineConfig({
         target: "http://localhost:3001",
         changeOrigin: true,
       },
+      "/debug.html": {
+        target: "http://localhost:3001",
+        changeOrigin: true,
+      },
+      "/mqtt.min.js": {
+        target: "http://localhost:3001",
+        changeOrigin: true,
+      },
+      "/chart.min.js": {
+        target: "http://localhost:3001",
+        changeOrigin: true,
+      },
     },
   },
 });
